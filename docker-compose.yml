@@ -1,0 +1,67 @@
+name: vorratswart
+
+services:
+  app:
+    build: .
+    image: vorratswart:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-vorratswart}
+      DB_USER: ${DB_USER:-vorratswart}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD (.env or Portainer environment variables)}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:?Set PUBLIC_BASE_URL (.env or Portainer environment variables)}
+      APP_SECRET: ${APP_SECRET:?Set APP_SECRET (.env or Portainer environment variables)}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      TIME_ZONE: ${TIME_ZONE:-Europe/Berlin}
+      DUE_SOON_DAYS: ${DUE_SOON_DAYS:-7}
+    ports:
+      # Only the reverse proxy should talk to this port.
+      - "${APP_PORT:-8080}:3000"
+
+  db:
+    image: mariadb:11.8
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD (.env or Portainer environment variables)}
+      MARIADB_DATABASE: ${DB_NAME:-vorratswart}
+      MARIADB_USER: ${DB_USER:-vorratswart}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD (.env or Portainer environment variables)}
+      TZ: UTC
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backup:
+    build: ./docker/backup
+    image: vorratswart-backup:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-vorratswart}
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD (.env or Portainer environment variables)}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      TZ: ${TIME_ZONE:-Europe/Berlin}
+    volumes:
+      # Named volume by default. Set BACKUP_PATH to an absolute host path (e.g. /srv/backups/vorratswart)
+      # to keep dumps outside Docker, e.g. on a NAS share.
+      - ${BACKUP_PATH:-backups}:/backups
+
+volumes:
+  db-data:
+  backups:

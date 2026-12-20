@@ -1,0 +1,81 @@
+<div class="page">
+  <header class="page-head">
+    <h1>Produkte</h1>
+    <button type="button" class="btn small ghost" (click)="open('new')">Neu</button>
+  </header>
+
+  <input
+    class="input"
+    type="search"
+    placeholder="Suchen"
+    aria-label="Produkte suchen"
+    [ngModel]="query()"
+    (ngModelChange)="query.set($event)"
+  />
+  <label class="row small muted">
+    <input type="checkbox" [ngModel]="showArchived()" (ngModelChange)="showArchived.set($event)" />
+    Archivierte anzeigen
+  </label>
+
+  @if (products.error(); as error) {
+    <div class="card empty"><p>Produkte konnten nicht geladen werden.</p></div>
+  }
+
+  <div class="stack">
+    @for (product of visible(); track product.id) {
+      <button type="button" class="card pick" (click)="open(product)">
+        <span>
+          <b>{{ product.name }}</b>
+          @if (product.isArchived) { <span class="pill neutral">archiviert</span> }
+        </span>
+        <span class="small muted tabular">
+          {{ product.shelfLifeDays !== null ? product.shelfLifeDays + ' Tage' : 'ohne Haltbarkeit' }}
+          · {{ unitLabels[product.defaultUnit].plural }}
+        </span>
+      </button>
+    } @empty {
+      @if (products.hasValue()) {
+        <div class="card empty">
+          <p>Noch keine Produkte.</p>
+          <p class="small">Produkte entstehen auch automatisch beim Einlagern.</p>
+        </div>
+      }
+    }
+  </div>
+
+  @if (editing(); as target) {
+    <vw-bottom-sheet [title]="target === 'new' ? 'Neues Produkt' : 'Produkt bearbeiten'" (closed)="editing.set(null)">
+      <form class="stack" [formGroup]="form" (ngSubmit)="save()">
+        <div class="field">
+          <label for="p-name">Name</label>
+          <input id="p-name" class="input" formControlName="name" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="p-days">Haltbarkeit (Tage)</label>
+            <input id="p-days" class="input tabular" type="number" min="0" inputmode="numeric" formControlName="shelfLifeDays" />
+          </div>
+          <div class="field">
+            <label for="p-unit">Einheit</label>
+            <select id="p-unit" class="input" formControlName="defaultUnit">
+              @for (unit of units; track unit) {
+                <option [ngValue]="unit">{{ unitLabels[unit].plural }}</option>
+              }
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="p-shop">Name auf der Einkaufsliste</label>
+          <input id="p-shop" class="input" formControlName="shoppingName" placeholder="wie der Name" />
+        </div>
+        @if (target !== 'new') {
+          <label class="row">
+            <input type="checkbox" formControlName="isArchived" />
+            Archiviert (nicht mehr vorschlagen)
+          </label>
+        }
+        <button type="submit" class="btn block" [disabled]="form.invalid || saving()">Speichern</button>
+      </form>
+    </vw-bottom-sheet>
+  }
+</div>

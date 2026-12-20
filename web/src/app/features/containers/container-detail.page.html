@@ -1,0 +1,89 @@
+<div class="page">
+  @if (container.error(); as error) {
+    <div class="card empty">
+      <p>{{ message(error) }}</p>
+      <a class="btn ghost" routerLink="/containers">Alle Behälter</a>
+    </div>
+  } @else if (container.hasValue()) {
+    @let c = container.value();
+    <header class="page-head">
+      <div class="stack-tight">
+        <h1>{{ c.name }}</h1>
+        <span class="small muted">
+          @if (c.size) { Größe {{ c.size }} · }
+          <span class="mono">{{ c.ownCode }}</span>
+        </span>
+      </div>
+    </header>
+
+    @if (c.activeEntry; as entry) {
+      <section class="card content" [class]="entry.expiry.state">
+        <div class="content-head">
+          <h2>{{ entry.product.name }}</h2>
+          <vw-expiry-badge [expiry]="entry.expiry" />
+        </div>
+        <dl>
+          <dt>Menge</dt>
+          <dd class="tabular">
+            {{ entry.quantity | quantity: entry.unit }}
+            @if (entry.quantity !== entry.initialQuantity) {
+              <span class="muted">von {{ entry.initialQuantity | quantity: entry.unit }}</span>
+            }
+          </dd>
+          <dt>Lagerort</dt>
+          <dd>{{ entry.locationName ?? '–' }}</dd>
+          <dt>Eingelagert</dt>
+          <dd>{{ entry.storedAt | date: 'dd.MM.yyyy' }}</dd>
+          <dt>MHD</dt>
+          <dd>{{ entry.bestBefore ? (entry.bestBefore | date: 'dd.MM.yyyy') : 'ohne' }}</dd>
+          @if (entry.note) {
+            <dt>Notiz</dt>
+            <dd>{{ entry.note }}</dd>
+          }
+        </dl>
+        <div class="grid-2">
+          <button type="button" class="btn ghost" (click)="sheet.set('move')">Umlagern</button>
+          <button type="button" class="btn" (click)="sheet.set('checkout')">Ausbuchen</button>
+        </div>
+      </section>
+
+      @if (sheet() === 'checkout') {
+        <vw-checkout-sheet [entry]="entry" (done)="onCheckedOut($event)" (closed)="sheet.set(null)" />
+      }
+      @if (sheet() === 'move') {
+        <vw-move-sheet [entry]="entry" (done)="onMoved()" (closed)="sheet.set(null)" />
+      }
+    } @else {
+      <section class="card empty">
+        <p>Der Behälter ist leer.</p>
+        <a class="btn" [routerLink]="['/containers', c.id, 'store']">Einlagern</a>
+      </section>
+    }
+
+    <section class="card stack">
+      <h2 class="eyebrow">Codes</h2>
+      @for (code of c.codes; track code.id) {
+        <div class="code-row">
+          <span>
+            {{ codeLabels[code.type] }}
+            <span class="mono muted">{{ code.value }}</span>
+          </span>
+          @if (code.type !== 'vorratswart') {
+            <button type="button" class="btn ghost small" (click)="removeCode(code)">Entfernen</button>
+          }
+        </div>
+      }
+      <div class="field">
+        <span class="label">Adresse für NFC-Tag und Etikett</span>
+        <button type="button" class="url mono" (click)="copy(c.tagUrl)" title="Kopieren">{{ c.tagUrl }}</button>
+      </div>
+      @if (nfc.isSupported) {
+        <button type="button" class="btn ghost" [disabled]="writingTag()" (click)="writeTag(c.tagUrl)">
+          {{ writingTag() ? 'Tag jetzt ans Handy halten …' : 'NFC-Tag beschreiben' }}
+        </button>
+      }
+    </section>
+  } @else {
+    <p class="muted">Lade Behälter …</p>
+  }
+</div>

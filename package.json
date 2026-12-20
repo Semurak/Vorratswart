@@ -1,0 +1,32 @@
+{
+  "name": "vorratswart",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted pantry management for containers with QR codes and NFC tags",
+  "packageManager": "npm@11.19.1",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/shared",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "build": "npm run build -w @vorratswart/shared && npm run build -w @vorratswart/server && npm run build -w @vorratswart/web",
+    "dev:server": "npm run dev -w @vorratswart/server",
+    "dev:web": "npm run start -w @vorratswart/web",
+    "test": "npm run build -w @vorratswart/shared && npm run test -w @vorratswart/shared && npm run test -w @vorratswart/server && npm run test -w @vorratswart/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.0.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "typescript-eslint": "^8.50.0"
+  },
+  "type": "module"
+}

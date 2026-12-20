@@ -1,0 +1,63 @@
+<div class="page">
+  <header class="page-head">
+    <h1>{{ scannedCodes().length ? 'Neuer Code' : 'Neuer Behälter' }}</h1>
+  </header>
+
+  @if (scannedCodes().length) {
+    <div class="card stack">
+      <span class="eyebrow">Gescannt</span>
+      @for (code of scannedCodes(); track code.type + code.value) {
+        <span>{{ codeLabels[code.type] }} <span class="mono">{{ code.value }}</span></span>
+      }
+    </div>
+
+    <div class="segmented" role="group" aria-label="Aktion">
+      <button type="button" [attr.aria-pressed]="mode() === 'new'" (click)="mode.set('new')">
+        Neuer Behälter
+      </button>
+      <button type="button" [attr.aria-pressed]="mode() === 'assign'" (click)="mode.set('assign')">
+        Vorhandenem zuordnen
+      </button>
+    </div>
+  }
+
+  @if (mode() === 'new') {
+    <form class="stack" [formGroup]="form" (ngSubmit)="create()">
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" class="input" formControlName="name" placeholder="z. B. Dose groß 3" />
+        <span class="hint">So erkennst du den Behälter in Listen wieder.</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="size">Größe</label>
+          <input id="size" class="input" formControlName="size" placeholder="S, M, L …" />
+        </div>
+        <div class="field">
+          <label for="location">Standard-Lagerort</label>
+          <select id="location" class="input" formControlName="defaultLocationId">
+            <option [ngValue]="null">keiner</option>
+            @for (location of locations.value() ?? []; track location.id) {
+              <option [ngValue]="location.id">{{ location.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn block" [disabled]="form.invalid || saving()">
+        Anlegen und befüllen
+      </button>
+    </form>
+  } @else {
+    <div class="stack">
+      <p class="small muted">Wähle den Behälter, an dem dieser Code klebt.</p>
+      @for (container of containers.value() ?? []; track container.id) {
+        <button type="button" class="card pick" [disabled]="saving()" (click)="assign(container.id)">
+          <b>{{ container.name }}</b>
+          <span class="small muted">{{ container.activeEntry?.product?.name ?? 'leer' }}</span>
+        </button>
+      } @empty {
+        <p class="muted">Noch keine Behälter vorhanden.</p>
+      }
+    </div>
+  }
+</div>

@@ -1,0 +1,54 @@
+.camera {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  max-height: 55vh;
+  width: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #0b1210;
+}
+.camera video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.camera .frame {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 60%;
+  aspect-ratio: 1;
+  height: auto;
+  border: 3px solid #5cc3a6;
+  border-radius: 16px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 35%);
+}
+.camera.inactive .frame {
+  opacity: 0.3;
+}
+.camera .hint {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  text-align: center;
+  color: #e3ede9;
+  font-size: 0.85rem;
+}
+.nfc {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.wave {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}

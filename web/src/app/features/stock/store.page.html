@@ -1,0 +1,91 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Einlagern</h1>
+      @if (container.hasValue()) {
+        <span class="small muted">{{ container.value().name }} · <span class="mono">{{ container.value().ownCode }}</span></span>
+      }
+    </div>
+    <a class="icon-btn" [routerLink]="['/containers', id()]" aria-label="Abbrechen">✕</a>
+  </header>
+
+  @if (container.hasValue() && container.value().activeEntry; as entry) {
+    <div class="card empty">
+      <p>Der Behälter enthält schon {{ entry.product.name }}.</p>
+      <a class="btn" [routerLink]="['/containers', id()]">Zum Behälter</a>
+    </div>
+  } @else {
+    <form class="stack" [formGroup]="form" (ngSubmit)="submit()">
+      <div class="field">
+        <label for="product">Inhalt</label>
+        <input
+          id="product"
+          class="input"
+          formControlName="productName"
+          list="product-list"
+          autocomplete="off"
+          placeholder="z. B. Bolognese"
+        />
+        <datalist id="product-list">
+          @for (product of products.value() ?? []; track product.id) {
+            <option [value]="product.name"></option>
+          }
+        </datalist>
+        @if (!matchedProduct() && form.controls.productName.value.trim()) {
+          <span class="hint">Neues Produkt, wird beim Speichern angelegt.</span>
+        }
+      </div>
+
+      @if (!form.controls.productName.value) {
+        <div class="chips">
+          @for (product of suggestions(); track product.id) {
+            <button type="button" class="chip" (click)="pick(product)">{{ product.name }}</button>
+          }
+        </div>
+      }
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="quantity">Menge</label>
+          <input id="quantity" class="input tabular" type="number" inputmode="decimal" min="0" step="any" formControlName="quantity" />
+        </div>
+        <div class="field">
+          <label for="unit">Einheit</label>
+          <select id="unit" class="input" formControlName="unit">
+            @for (unit of units; track unit) {
+              <option [ngValue]="unit">{{ unitLabels[unit].plural }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="location">Lagerort</label>
+        <select id="location" class="input" formControlName="locationId">
+          <option [ngValue]="null">keiner</option>
+          @for (location of locations.value() ?? []; track location.id) {
+            <option [ngValue]="location.id">{{ location.name }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="stored">Eingelagert</label>
+          <input id="stored" class="input" type="date" formControlName="storedAt" />
+        </div>
+        <div class="field">
+          <label for="mhd">MHD</label>
+          <input id="mhd" class="input" type="date" formControlName="bestBefore" />
+        </div>
+      </div>
+      @if (matchedProduct()?.shelfLifeDays; as days) {
+        <span class="hint small muted">Vorschlag aus der üblichen Haltbarkeit: {{ days }} Tage.</span>
+      } @else if (form.controls.bestBefore.value) {
+        <span class="hint small muted">MHD {{ form.controls.bestBefore.value | date: 'dd.MM.yyyy' }}</span>
+      }
+
+      <button type="submit" class="btn block" [disabled]="form.invalid || saving()">Einlagern</button>
+    </form>
+  }
+</div>

@@ -1,0 +1,57 @@
+<div class="page">
+  <header class="page-head">
+    <h1>Scannen</h1>
+  </header>
+
+  <div class="camera" [class.inactive]="cameraState() !== 'running'">
+    <video #video muted playsinline aria-label="Kamerabild"></video>
+    <div class="frame" aria-hidden="true"></div>
+    <p class="hint">
+      @switch (cameraState()) {
+        @case ('starting') { Kamera wird gestartet … }
+        @case ('running') { QR-Code in den Rahmen halten }
+        @case ('denied') { Kamera nicht erlaubt. Erlaube den Zugriff in den Browser-Einstellungen. }
+        @case ('unavailable') { Keine Kamera verfügbar. Läuft die Seite über HTTPS? }
+      }
+    </p>
+  </div>
+
+  <div class="card nfc">
+    <span class="wave" aria-hidden="true">)))</span>
+    <div class="stack">
+      @switch (nfcState()) {
+        @case ('listening') {
+          <b>NFC ist bereit</b>
+          <span class="small muted">Handy an den Tag am Behälter halten</span>
+        }
+        @case ('off') {
+          <b>NFC ist aus</b>
+          <button type="button" class="btn small" (click)="startNfc()">NFC einschalten</button>
+        }
+        @case ('unsupported') {
+          <b>NFC nicht verfügbar</b>
+          <span class="small muted">Web-NFC gibt es nur in Chrome auf Android.</span>
+        }
+      }
+    </div>
+  </div>
+
+  @if (status(); as message) {
+    <p class="small muted" role="status">{{ message }}</p>
+  }
+
+  <form class="card stack" (ngSubmit)="submitManual()">
+    <div class="field">
+      <label for="manual-code">Code manuell eingeben</label>
+      <input
+        id="manual-code"
+        name="manualText"
+        class="input mono"
+        [(ngModel)]="manualText"
+        placeholder="zwilling://… oder https://…/c/…"
+        autocomplete="off"
+      />
+    </div>
+    <button type="submit" class="btn ghost">Suchen</button>
+  </form>
+</div>

@@ -1,0 +1,116 @@
+# Vorratswart
+
+Selbst gehostete Vorratsverwaltung für Behälter mit QR-Codes und NFC-Tags.
+Vorhandene Zwilling-Fresh-&-Save-Codes funktionieren weiter.
+
+- **Backend:** Node.js 24, Fastify, Kysely, MariaDB
+- **Frontend:** Angular 22 als PWA (Kamera-Scanner, Web-NFC)
+- **Betrieb:** Docker Compose im Heimnetz hinter deinem Reverse Proxy
+
+Konzept und Designvorschlag: [docs/konzept.html](docs/konzept.html)
+
+## Inbetriebnahme im Home-Lab
+
+1. Konfiguration anlegen und Werte setzen:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Pflicht sind `DB_ROOT_PASSWORD`, `DB_PASSWORD`, `APP_SECRET` (mindestens 32 Zeichen) und
+   `PUBLIC_BASE_URL`, also die Adresse über deinen Reverse Proxy, z. B. `https://vorratswart.lan`.
+   Diese Adresse wird auf NFC-Tags und Etiketten geschrieben und sollte sich danach nicht mehr ändern.
+
+2. Starten:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   Die Datenbank wird beim Start automatisch migriert.
+
+3. Reverse Proxy auf `http://<docker-host>:8080` zeigen lassen (Port über `APP_PORT`).
+   HTTPS ist Pflicht, sonst blockiert Chrome Kamera und NFC. Das Handy muss dem Zertifikat
+   vertrauen; bei einer eigenen CA deren Root-Zertifikat auf dem Handy installieren.
+
+4. Auf dem Android-Handy die Adresse in Chrome öffnen und über das Menü
+   „Zum Startbildschirm hinzufügen“ wählen.
+
+Zustand prüfen: `GET /api/health`. API-Doku: `/api/docs`.
+
+## Deployment mit Portainer aus dem Git-Repository
+
+Portainer baut die Images direkt auf dem Docker-Host aus dem Repository.
+
+1. Repository in dein privates Git (GitHub, Gitea, GitLab …) pushen. `package-lock.json` muss
+   mit eingecheckt sein, `.env` nicht.
+2. In Portainer: **Stacks → Add stack → Repository**.
+   - Repository URL und Branch (z. B. `refs/heads/main`) eintragen
+   - **Authentication** einschalten: Benutzername und ein Access-Token mit Leserecht
+   - Compose path: `docker-compose.yml`
+3. Unter **Environment variables** die Werte aus `.env.example` setzen, mindestens
+   `DB_ROOT_PASSWORD`, `DB_PASSWORD`, `APP_SECRET` und `PUBLIC_BASE_URL`.
+   Fehlt einer davon, bricht das Deployment mit einer Meldung ab.
+4. **Deploy the stack.** Der erste Build dauert einige Minuten und braucht Internet für npm
+   sowie rund 2 GB freien Arbeitsspeicher für den Angular-Build.
+
+Updates: Nach einem Push im Stack **Pull and redeploy** wählen, mit Neubau der Images.
+Alternativ unter **GitOps updates** Polling oder einen Webhook einschalten, dann deployt Portainer
+neue Commits selbst.
+
+Die Backups landen standardmäßig im Docker-Volume `backups`. Mit `BACKUP_PATH` (absoluter
+Pfad auf dem Host) legst du sie stattdessen in einen Ordner, z. B. auf ein NAS. Relative Pfade
+funktionieren in Git-Stacks von Portainer nicht.
+
+## Backup und Wiederherstellung
+
+Der Dienst `backup` legt täglich um 3 Uhr (`BACKUP_HOUR`) einen Dump ab und löscht Dumps nach
+`BACKUP_RETENTION_DAYS` Tagen. Im Container liegen sie immer unter `/backups`.
+
+Wiederherstellen: Container `app` in Portainer stoppen, dann in der Konsole des
+`backup`-Containers:
+
+```bash
+ls /backups
+gunzip -c /backups/vorratswart-JJJJ-MM-TT_HHMM.sql.gz | MYSQL_PWD="$DB_ROOT_PASSWORD" mariadb -h db -uroot vorratswart
+```
+
+Danach `app` wieder starten.
+
+## Entwicklung
+
+Voraussetzungen: Node.js 24 und eine MariaDB (lokal oder per Docker).
+
+```bash
+npm install
+npm run build -w @vorratswart/shared
+npm run dev:server   # API auf :3000, liest ../.env
+npm run dev:web      # Angular auf :4200, leitet /api an :3000 weiter
+```
+
+Für Kamera und NFC auf dem Handy braucht auch die Entwicklungsumgebung HTTPS.
+
+| Befehl | Zweck |
+|---|---|
+| `npm run build` | Alles bauen (shared, server, web) |
+| `npm test` | Unit-Tests aller Pakete |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript ohne Build |
+
+Integrationstests gegen MariaDB laufen nur, wenn `TEST_DB_HOST` gesetzt ist
+(dazu `TEST_DB_PORT`, `TEST_DB_USER`, `TEST_DB_PASSWORD`, `TEST_DB_NAME`).
+Die Testdatenbank wird dabei geleert. In GitHub Actions laufen sie automatisch.
+
+## Aufbau
+
+```
+packages/shared/   Gemeinsam für Server und App: Einheiten, Datumslogik, Code-Parser, API-Verträge
+server/            Fastify-API als modularer Monolith
+  src/core/        Konfiguration, Datenbank, Migrationen, Fehler, Outbox
+  src/modules/     locations · products · containers · stock · health
+web/               Angular-PWA
+  src/app/core/    API-Clients, Scanner, NFC, Toasts, App-Updates
+  src/app/features Seiten je Fachbereich
+```
+
+Konventionen für Datenbank, Code und Erweiterungen stehen in [CLAUDE.md](CLAUDE.md).

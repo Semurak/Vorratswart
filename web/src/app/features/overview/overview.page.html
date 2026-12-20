@@ -1,0 +1,77 @@
+<div class="page">
+  <header class="page-head">
+    <h1>Vorrat</h1>
+    <button type="button" class="icon-btn" (click)="reload()" aria-label="Aktualisieren">↻</button>
+  </header>
+
+  @if (summary.hasValue()) {
+    @let s = summary.value();
+    <section class="summary" aria-label="Zusammenfassung">
+      <div [class.alert]="s.expired > 0" class="crit">
+        <b class="tabular">{{ s.expired }}</b><span>abgelaufen</span>
+      </div>
+      <div [class.alert]="s.dueSoon > 0" class="warn">
+        <b class="tabular">{{ s.dueSoon }}</b><span>in {{ s.dueSoonDays }} Tagen</span>
+      </div>
+      <div>
+        <b class="tabular">{{ s.active }}</b><span>Behälter voll</span>
+      </div>
+    </section>
+  }
+
+  @if (locations.hasValue() && locations.value().length > 0) {
+    <div class="chips" role="group" aria-label="Lagerort filtern">
+      <button type="button" class="chip" [attr.aria-pressed]="locationId() === null" (click)="selectLocation(null)">
+        Alle
+      </button>
+      @for (location of locations.value(); track location.id) {
+        <button
+          type="button"
+          class="chip"
+          [attr.aria-pressed]="locationId() === location.id"
+          (click)="selectLocation(location.id)"
+        >
+          {{ location.name }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (error(); as message) {
+    <div class="card empty">
+      <p>{{ message }}</p>
+      <button type="button" class="btn ghost small" (click)="reload()">Erneut versuchen</button>
+    </div>
+  } @else if (entries.isLoading() && !entries.hasValue()) {
+    <p class="muted">Lade Vorrat …</p>
+  } @else if (groups().length === 0) {
+    <div class="card empty">
+      <p>Hier ist noch nichts eingelagert.</p>
+      <p class="small">Scanne einen Behälter, um den ersten Inhalt einzutragen.</p>
+      <a class="btn" routerLink="/scan">Behälter scannen</a>
+    </div>
+  } @else {
+    @for (group of groups(); track group.key) {
+      <section class="stack">
+        <h2 class="eyebrow">{{ group.title }}</h2>
+        @for (entry of group.entries; track entry.id) {
+          <a class="item" [class]="entry.expiry.state" [routerLink]="['/containers', entry.containerId]">
+            <span class="bar" aria-hidden="true"></span>
+            <span class="text">
+              <b>{{ entry.product.name }}</b>
+              <span class="small muted">
+                {{ entry.containerName }}
+                @if (entry.locationName) { · {{ entry.locationName }} }
+                · {{ entry.quantity | quantity: entry.unit }}
+              </span>
+              @if (entry.bestBefore) {
+                <span class="small muted">MHD {{ entry.bestBefore | date: 'dd.MM.yyyy' }}</span>
+              }
+            </span>
+            <vw-expiry-badge [expiry]="entry.expiry" />
+          </a>
+        }
+      </section>
+    }
+  }
+</div>

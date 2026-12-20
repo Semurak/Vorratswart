@@ -1,0 +1,520 @@
+<title>Vorratswart Konzept</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: eine Lesespalte (~760px), Mockup-Galerie bricht auf volle Breite aus und scrollt horizontal */
+:root{
+  --bg:#f3f6f4; --surface:#ffffff; --ink:#15302a; --muted:#5b6f69; --line:#d6e0dc;
+  --accent:#1f6f5c; --accent-soft:#dcefe8; --frame:#1d2b28;
+  --ok:#2e7d4f; --warn:#b7791f; --crit:#c0392b; --ok-bg:#e3f3e8; --warn-bg:#fbf0db; --crit-bg:#fbe3e0;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1715; --surface:#17221f; --ink:#e3ede9; --muted:#97aaa4; --line:#2a3a36;
+  --accent:#5cc3a6; --accent-soft:#1d3a33; --frame:#050807;
+  --ok:#62c48a; --warn:#e3ac4f; --crit:#ef7a6d; --ok-bg:#1a3324; --warn-bg:#3a2e17; --crit-bg:#3d1f1b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1715; --surface:#17221f; --ink:#e3ede9; --muted:#97aaa4; --line:#2a3a36;
+  --accent:#5cc3a6; --accent-soft:#1d3a33; --frame:#050807;
+  --ok:#62c48a; --warn:#e3ac4f; --crit:#ef7a6d; --ok-bg:#1a3324; --warn-bg:#3a2e17; --crit-bg:#3d1f1b; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));padding-block:40px 80px}
+.col{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.15;margin:0}
+h1{font-size:clamp(2.4rem,7vw,3.6rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.75rem;font-weight:700}
+h3{font-size:1.15rem;font-weight:600}
+p{margin:0}
+section{display:flex;flex-direction:column;gap:16px}
+.eyebrow{font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600}
+.lede{font-size:1.15rem;color:var(--muted);max-width:62ch}
+code,.mono{font-family:var(--f-mono);font-size:.86em}
+code{background:var(--accent-soft);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+pre{margin:0}
+.codeblock{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;font-family:var(--f-mono);font-size:.82rem;line-height:1.55}
+ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+a{color:var(--accent)}
+
+/* Kopf */
+header{display:flex;flex-direction:column;gap:18px}
+.label-tape{display:inline-flex;align-items:center;gap:10px;align-self:flex-start;border:1.5px dashed var(--accent);border-radius:6px;padding:6px 12px;font-family:var(--f-mono);font-size:.8rem;color:var(--accent)}
+
+/* Entscheidungen */
+.decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.decisions div{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.decisions b{font-weight:600}
+.decisions span{font-size:.85rem;color:var(--muted)}
+
+/* Code-Anatomie */
+.anatomy{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-x:auto}
+.anatomy .url{font-family:var(--f-mono);font-size:.9rem;white-space:nowrap}
+.anatomy .url mark{background:var(--accent-soft);color:var(--ink);padding:2px 3px;border-radius:3px}
+.anatomy dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:.92rem}
+.anatomy dt{font-family:var(--f-mono);color:var(--accent);font-weight:500}
+.anatomy dd{margin:0}
+
+/* Tabelle */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:560px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+tr:last-child td{border-bottom:0}
+td:first-child{font-family:var(--f-mono);font-size:.84rem;white-space:nowrap;color:var(--accent)}
+
+/* Flows */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.92rem}
+.flow span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px}
+.flow i{font-style:normal;color:var(--muted)}
+
+/* Hinweisbox */
+.note{border-left:3px solid var(--warn);background:var(--warn-bg);padding:14px 16px;border-radius:0 8px 8px 0;display:flex;flex-direction:column;gap:8px}
+.note.info{border-color:var(--accent);background:var(--accent-soft)}
+
+/* Phasen */
+.phases{display:flex;flex-direction:column;gap:0;border-left:2px solid var(--line);margin-left:8px}
+.phase{position:relative;padding:0 0 28px 26px;display:flex;flex-direction:column;gap:8px}
+.phase::before{content:"";position:absolute;left:-8px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:2px solid var(--accent)}
+.phase:first-child::before{background:var(--accent)}
+.phase h3 small{font-family:var(--f-body);font-weight:500;font-size:.8rem;color:var(--muted);margin-left:8px}
+.phase:last-child{padding-bottom:0}
+
+/* Mockups */
+.gallery-wrap{overflow-x:auto;margin:0 calc(-1 * max(16px, env(safe-area-inset-left,0px)));padding:8px max(16px, env(safe-area-inset-left,0px)) 16px}
+.gallery{display:flex;gap:24px;width:max-content;margin:0 auto}
+.shot{display:flex;flex-direction:column;gap:10px;width:272px}
+.shot figcaption{font-size:.85rem;color:var(--muted)}
+.shot figcaption b{color:var(--ink);font-weight:600;display:block}
+figure{margin:0}
+.phone{width:272px;height:560px;border:9px solid var(--frame);border-radius:34px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative;font-size:13px;line-height:1.4}
+.phone .status{height:22px;display:flex;justify-content:space-between;padding:4px 16px 0;font-size:10px;color:var(--muted);font-family:var(--f-mono)}
+.appbar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 10px}
+.appbar .t{font-family:var(--f-display);font-weight:700;font-size:19px}
+.appbar .ic{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent);font-weight:700}
+.scr{flex:1;overflow:hidden;padding:0 14px;display:flex;flex-direction:column;gap:10px}
+.chips{display:flex;gap:6px}
+.chip{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.summary div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column}
+.summary b{font-family:var(--f-display);font-size:20px;font-variant-numeric:tabular-nums}
+.summary span{font-size:10px;color:var(--muted)}
+.summary .c b{color:var(--crit)} .summary .w b{color:var(--warn)}
+.grp{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-top:2px}
+.item{display:grid;grid-template-columns:6px 1fr auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px 8px 0;overflow:hidden}
+.item .bar{align-self:stretch;margin:-8px 0;background:var(--ok)}
+.item.w .bar{background:var(--warn)} .item.c .bar{background:var(--crit)}
+.item .n{font-weight:600;font-size:13px}
+.item .m{font-size:10.5px;color:var(--muted)}
+.pill{font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--ok-bg);color:var(--ok);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.w{background:var(--warn-bg);color:var(--warn)} .pill.c{background:var(--crit-bg);color:var(--crit)}
+.fab{position:absolute;right:16px;bottom:62px;height:46px;padding:0 18px;border-radius:23px;background:var(--accent);color:var(--bg);display:flex;align-items:center;gap:8px;font-weight:600;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.nav{height:50px;border-top:1px solid var(--line);background:var(--surface);display:grid;grid-template-columns:repeat(4,1fr);font-size:10px;color:var(--muted);text-align:center;align-items:center}
+.nav .on{color:var(--accent);font-weight:600}
+/* Scan */
+.cam{background:#0b1210;flex:1;position:relative;display:grid;place-items:center;margin:0 -14px}
+.cam .frame{width:150px;height:150px;border-radius:14px;position:relative}
+.cam .frame::before,.cam .frame::after{content:"";position:absolute;inset:0;border:3px solid #5cc3a6;border-radius:14px;clip-path:polygon(0 0,30% 0,30% 6%,6% 6%,6% 30%,0 30%,0 70%,6% 70%,6% 94%,30% 94%,30% 100%,70% 100%,70% 94%,94% 94%,94% 70%,100% 70%,100% 30%,94% 30%,94% 6%,70% 6%,70% 0,100% 0,100% 100%,0 100%)}
+.cam .qr{width:96px;height:96px;position:absolute;inset:0;margin:auto;background:
+ repeating-linear-gradient(90deg,#e8efec 0 8px,transparent 8px 16px),repeating-linear-gradient(0deg,#e8efec 0 8px,transparent 8px 13px);opacity:.55;border-radius:4px}
+.cam .hint{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#cfe3dc;font-size:11px}
+.nfcbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center}
+.wave{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent);font-weight:700;font-size:15px;flex:none}
+.small{font-size:10.5px;color:var(--muted)}
+/* Formular */
+.hero-c{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+.field{display:flex;flex-direction:column;gap:3px}
+.field label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.input{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;display:flex;justify-content:space-between}
+.input .s{color:var(--muted);font-size:11px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sugg{display:flex;gap:5px;flex-wrap:wrap}
+.btn{background:var(--accent);color:var(--bg);text-align:center;padding:11px;border-radius:12px;font-weight:600;margin-top:auto;margin-bottom:12px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+/* Sheet */
+.dim{position:absolute;inset:0;background:rgba(8,14,12,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--surface);border-radius:20px 20px 0 0;padding:10px 16px 16px;display:flex;flex-direction:column;gap:11px}
+.grab{width:36px;height:4px;border-radius:2px;background:var(--line);align-self:center}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:11.5px;text-align:center}
+.seg div{padding:7px 4px} .seg .on{background:var(--ink);color:var(--bg);font-weight:600}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sw{width:34px;height:20px;border-radius:10px;background:var(--accent);position:relative;flex:none}
+.sw::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--surface)}
+/* Statistik */
+.bars{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.brow{display:grid;grid-template-columns:70px 1fr 34px;gap:8px;align-items:center;font-size:11px}
+.brow .tr{height:8px;background:var(--accent-soft);border-radius:4px;overflow:hidden}
+.brow .tr i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.brow .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.spark{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.spark svg{width:100%;height:56px}
+.footer{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:18px}
+</style>
+
+<div class="col">
+
+<header>
+  <span class="label-tape">cc=1EC0 · 3 Portionen · eingelagert 14.12. · MHD 14.03.</span>
+  <h1>Vorratswart</h1>
+  <p class="lede">Eine selbst gehostete Web-App für Vorratsbehälter. Du scannst den Behälter per QR-Code oder NFC-Tag, trägst den Inhalt ein und siehst, was bald abläuft. Was du ausbuchst, landet auf der Einkaufsliste und in der Verbrauchsstatistik. Die vorhandenen Zwilling-Codes funktionieren weiter.</p>
+</header>
+
+<section>
+  <span class="eyebrow">Rahmen aus deinen Antworten</span>
+  <div class="decisions">
+    <div><b>Android</b><span>Web-NFC in Chrome: Tags lesen und beschreiben direkt aus der App</span></div>
+    <div><b>Kein Home Assistant</b><span>Alexa-Anbindung direkt aus Node.js</span></div>
+    <div><b>Nur Heimnetz</b><span>HTTPS über deinen vorhandenen Reverse Proxy</span></div>
+    <div><b>Kein Login</b><span>Ein gemeinsamer Haushalt, kein Benutzerkonto</span></div>
+    <div><b>Ein Inhalt pro Behälter</b><span>Mit Menge in Portionen, g, kg, ml, l oder Stück</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>Was die App können soll</h2>
+  <ul>
+    <li><b>Scannen:</b> Zwilling-QR-Codes, eigene QR-Etiketten und NFC-Tags führen zum selben Behälter.</li>
+    <li><b>Einlagern:</b> Inhalt, Menge, Lagerort und Einlagerungsdatum erfassen. Das MHD wird aus der üblichen Haltbarkeit des Produkts vorgeschlagen.</li>
+    <li><b>Übersicht:</b> Alles nach MHD sortiert, mit Ampel für abgelaufen, bald fällig und ok.</li>
+    <li><b>Ausbuchen:</b> Als verbraucht oder weggeworfen markieren. Optional gleich auf die Einkaufsliste setzen und an Alexa senden.</li>
+    <li><b>Verbrauchstracking:</b> Wie viel du wovon pro Monat verbrauchst, wie lange etwas lagert und wie viel weggeworfen wird.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Architektur</h2>
+  <p>Zwei Container per <code>docker compose</code>, dazu ein kleiner Backup-Job. Die Node-App liefert die API und das Frontend (PWA) aus. HTTPS übernimmt dein vorhandener Reverse Proxy, die App lauscht intern nur auf HTTP.</p>
+  <pre class="mermaid">
+flowchart LR
+  Phone["Android-Handy<br/>Chrome PWA<br/>Kamera + Web-NFC"] -->|HTTPS| Proxy["Dein Reverse Proxy<br/>(vorhanden)"]
+  Proxy -->|HTTP| App["vorratswart-app<br/>Node.js 22 · Fastify<br/>API + PWA-Dateien"]
+  App --> DB[("mariadb 11<br/>Volume")]
+  App -.->|Worker, Outbox| Alexa["Alexa-Einkaufsliste<br/>alexa-remote2"]
+  App -.->|optional| Ntfy["ntfy<br/>MHD-Erinnerung"]
+  Backup["Backup-Job<br/>mariadb-dump täglich"] --> DB
+  </pre>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Baustein</th><th>Vorschlag</th><th>Warum</th></tr></thead>
+      <tbody>
+        <tr><td>Backend</td><td>Node.js 22 LTS, Fastify, Kysely mit mysql2</td><td>Schlank, typsicheres SQL, Migrationen ohne schweres ORM</td></tr>
+        <tr><td>Frontend</td><td>Angular (aktuelle Version) mit Standalone Components und Signals, PWA über <code>@angular/pwa</code></td><td>Installierbar auf dem Homescreen, öffnet wie eine App. Der Service Worker hält die App offline verfügbar</td></tr>
+        <tr><td>QR-Scan</td><td><code>BarcodeDetector</code> in Chrome, <code>zxing-js</code> als Fallback</td><td>Läuft im Browser, keine native App nötig</td></tr>
+        <tr><td>NFC</td><td>Web-NFC (<code>NDEFReader</code>), Tags NTAG213/215</td><td>Lesen und Beschreiben direkt aus der PWA</td></tr>
+        <tr><td>HTTPS</td><td>Dein vorhandener Reverse Proxy. Das Handy muss dem Zertifikat vertrauen</td><td>Kamera und NFC brauchen einen sicheren Kontext</td></tr>
+        <tr><td>Datenbank</td><td>MariaDB 11 mit Volume und täglichem Dump</td><td>So hattest du es vorgegeben</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Codes: Zwilling-QR, eigene QR-Codes und NFC</h2>
+  <div class="anatomy">
+    <div class="url">zwilling://zwillingapp/food-storage/in/?<mark>tc=12ML74</mark>&amp;<mark>s=l</mark>&amp;<mark>cc=1EC0</mark></div>
+    <dl>
+      <dt>cc</dt><dd>Der Behälter-Code. Er ist der Schlüssel in Vorratswart.</dd>
+      <dt>s</dt><dd>Vermutlich die Größe (z. B. <code>l</code> für large). Sie wird als Vorschlag für den Behältertyp gespeichert.</dd>
+      <dt>tc</dt><dd>Bedeutung noch unklar. Der Wert wird mitgespeichert, aber nicht zur Erkennung gebraucht.</dd>
+    </dl>
+  </div>
+  <p>In Phase 0 scannen wir ein paar deiner Codes und prüfen, ob <code>cc</code> über alle Behälter eindeutig ist und was <code>tc</code> und <code>s</code> bedeuten.</p>
+  <p><b>Ein Behälter, mehrere Kennungen.</b> Ein Behälter kann einen Zwilling-Code, einen NFC-Tag und ein eigenes Etikett gleichzeitig haben. Alle führen zum selben Eintrag. Beim ersten Scan eines unbekannten Codes fragt die App: neuen Behälter anlegen oder einem vorhandenen zuordnen.</p>
+  <ul>
+    <li><b>Zwilling-QR:</b> Die Handy-Kamera würde <code>zwilling://</code> an die Zwilling-App geben. Gescannt wird deshalb mit dem Scanner in Vorratswart, der den Code selbst auswertet.</li>
+    <li><b>NFC-Tag:</b> Die App schreibt eine URL wie <code>https://vorratswart.lan/b/1EC0</code> auf den Tag. Android öffnet sie beim Antippen auch bei geschlossener App direkt in der Behälteransicht. Erkannt wird zusätzlich die Seriennummer des Tags, damit auch unbeschriebene Tags funktionieren.</li>
+    <li><b>Eigene QR-Etiketten:</b> Sie enthalten dieselbe https-URL und lassen sich mit jeder Kamera-App öffnen. Die App erzeugt dafür einen Druckbogen als PDF.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Datenmodell</h2>
+  <p><b>Namensregel:</b> Jede Tabelle hat ein eigenes, in der Datenbank eindeutiges Präfix aus 4 Zeichen. Jede Spalte beginnt damit, z. B. <code>cont_name</code>. Ein Fremdschlüssel trägt das Präfix der eigenen Tabelle und danach den Primärschlüssel der Zieltabelle, z. B. <code>stoc_cont_id</code> verweist auf <code>cont_id</code>. So siehst du an jeder Spalte, woher sie kommt, auch in Joins. Tabellen- und Spaltennamen sind englisch, die Oberfläche ist deutsch.</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Tabelle</th><th>Präfix</th><th>Inhalt</th></tr></thead>
+      <tbody>
+        <tr><td>container</td><td>cont_</td><td>Behälter: Name (z. B. „Dose groß 3“), Größe, Standard-Lagerort, Notiz, archiviert</td></tr>
+        <tr><td>container_code</td><td>ccod_</td><td>Kennungen eines Behälters: Art (<code>zwilling</code> · <code>vorratswart</code> · <code>nfc_uid</code>), Wert, Rohdaten. Art und Wert zusammen sind eindeutig</td></tr>
+        <tr><td>location</td><td>loca_</td><td>Lagerorte: Kühlschrank, Gefrierschrank, Vorratsschrank, mit Kennzeichen „gefroren“</td></tr>
+        <tr><td>category</td><td>cate_</td><td>Produktkategorien</td></tr>
+        <tr><td>product</td><td>prod_</td><td>Produkte: Name, Kategorie, übliche Haltbarkeit in Tagen, Standardeinheit, Name für die Einkaufsliste</td></tr>
+        <tr><td>stock_entry</td><td>stoc_</td><td>Inhalt eines Behälters: Produkt, Restmenge, Anfangsmenge, Einheit (<code>portion</code> · <code>g</code> · <code>kg</code> · <code>ml</code> · <code>l</code> · <code>pcs</code>), Lagerort, eingelagert am, MHD, Status (<code>active</code> · <code>consumed</code> · <code>discarded</code>). Ein Unique-Index auf einer berechneten Spalte erlaubt pro Behälter nur einen aktiven Eintrag</td></tr>
+        <tr><td>stock_movement</td><td>stmv_</td><td>Jede Buchung: eingelagert, verbraucht, weggeworfen, korrigiert, umgelagert. Grundlage für Verbrauchstracking und Rückgängig</td></tr>
+        <tr><td>shopping_item</td><td>shop_</td><td>Einkaufsliste (Phase 3)</td></tr>
+        <tr><td>outbox</td><td>outb_</td><td>Ereignisse für Hintergrundaufgaben wie den Alexa-Sync, mit Versuchen, nächstem Termin und letztem Fehler</td></tr>
+        <tr><td>setting</td><td>sett_</td><td>Einstellungen als Schlüssel und JSON-Wert. Geheimnisse wie das Amazon-Cookie werden verschlüsselt abgelegt</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Ausgebuchte Einträge werden nie gelöscht, nur auf einen anderen Status gesetzt. Jede Buchung steht in <code>stock_movement</code>. Daraus rechnet die App das Verbrauchstracking. Portionen und Gewichte werden getrennt ausgewertet und nicht ineinander umgerechnet. Einzige Ausnahme von der Präfixregel ist die Verwaltungstabelle der Migrationen, die das Werkzeug selbst anlegt.</p>
+</section>
+
+<section>
+  <h2>Abläufe</h2>
+  <h3>Einlagern</h3>
+  <div class="flow"><span>Scannen oder NFC antippen</span><i>→</i><span>Behälter leer?</span><i>→</i><span>Produkt wählen</span><i>→</i><span>MHD vorgeschlagen</span><i>→</i><span>Speichern</span></div>
+  <h3>Ausbuchen</h3>
+  <div class="flow"><span>Scannen</span><i>→</i><span>Inhalt wird angezeigt</span><i>→</i><span>Verbraucht / weggeworfen / teilweise</span><i>→</i><span>Auf Einkaufsliste?</span><i>→</i><span>Behälter ist frei</span></div>
+  <h3>Umfüllen und Teilverbrauch</h3>
+  <p>Bei „teilweise“ gibst du die entnommene Menge an, z. B. 1 von 3 Portionen. Der Eintrag bleibt aktiv und die Restmenge sinkt. Bei Restmenge 0 ist der Behälter automatisch frei.</p>
+</section>
+
+<section>
+  <h2>Alexa-Einkaufsliste</h2>
+  <div class="note">
+    <b>Risiko: Es gibt keine offizielle Schnittstelle mehr.</b>
+    <p>Amazon hat die Listen-API für Fremdanbieter 2024 abgeschaltet. Ohne Home Assistant bleibt die inoffizielle Node-Bibliothek <code>alexa-remote2</code>. Sie meldet sich mit einem Amazon-Cookie an, und Amazon kann sie jederzeit unbrauchbar machen.</p>
+  </div>
+  <p>Deshalb ist die Einkaufsliste zuerst eine eigene Liste in Vorratswart. Ausgebuchte Artikel landen in einer Outbox. Ein Hintergrund-Worker überträgt sie an Alexa und wiederholt fehlgeschlagene Versuche. Funktioniert Alexa nicht, geht nichts verloren und die App zeigt den Sync-Fehler an.</p>
+  <p>Für den Worker gibt es zwei Wege, die wir in Phase 0 ausprobieren:</p>
+  <ul>
+    <li><b>Direkt auf die Liste schreiben</b> über die Listenfunktionen von <code>alexa-remote2</code>.</li>
+    <li><b>Textbefehl an einen Echo senden</b>, etwa „Füge Milch zur Einkaufsliste hinzu“. Das ist oft robuster, weil es den normalen Sprachweg nutzt.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Verbrauchstracking</h2>
+  <ul>
+    <li>Verbrauch pro Produkt und Monat, z. B. 4,5 kg Reis im Quartal</li>
+    <li>Durchschnittliche Lagerdauer bis zum Verbrauch</li>
+    <li>Wegwerfquote, also wie oft etwas vor dem Verbrauch abläuft</li>
+    <li>Reichweite: „Basmati reicht bei deinem Verbrauch noch etwa 3 Wochen“</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Designvorschlag</h2>
+  <p>Ruhige, kühle Grundfarben wie bei Glas und Kühlschrank, dazu ein Tannengrün als Akzent. Farbe tragen vor allem die MHD-Ampel und die Statusmarken, damit Dringendes sofort auffällt. Bedienelemente liegen unten im Daumenbereich. Der Scan-Button ist die Hauptaktion auf jedem Bildschirm.</p>
+</section>
+</div>
+
+<div class="gallery-wrap" style="margin-top:24px">
+<div class="gallery">
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>vorratswart.lan</span></div>
+      <div class="appbar"><span class="t">Vorrat</span><span class="ic">⌕</span></div>
+      <div class="scr">
+        <div class="summary">
+          <div class="c"><b>1</b><span>abgelaufen</span></div>
+          <div class="w"><b>3</b><span>in 7 Tagen</span></div>
+          <div><b>24</b><span>Behälter voll</span></div>
+        </div>
+        <div class="chips"><span class="chip on">Alle</span><span class="chip">Kühlschrank</span><span class="chip">Gefrier</span></div>
+        <div class="grp">Bald fällig</div>
+        <div class="item c"><span class="bar"></span><div><div class="n">Bolognese</div><div class="m">Dose groß 3 · Gefrier · 600 g</div></div><span class="pill c">seit 2 T</span></div>
+        <div class="item w"><span class="bar"></span><div><div class="n">Gemüsebrühe</div><div class="m">Glas M 1 · Kühlschrank · 1 l</div></div><span class="pill w">2 Tage</span></div>
+        <div class="item w"><span class="bar"></span><div><div class="n">Pesto Genovese</div><div class="m">Glas S 4 · Kühlschrank</div></div><span class="pill w">5 Tage</span></div>
+        <div class="grp">Später</div>
+        <div class="item"><span class="bar"></span><div><div class="n">Basmati-Reis</div><div class="m">Box L 2 · Vorrat · 1,2 kg</div></div><span class="pill">8 Mon.</span></div>
+      </div>
+      <div class="fab">▣ Scannen</div>
+      <div class="nav"><span class="on">Vorrat</span><span>Einkauf</span><span>Statistik</span><span>Behälter</span></div>
+    </div>
+    <figcaption><b>Übersicht</b>Nach MHD sortiert. Abgelaufenes steht oben.</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>vorratswart.lan</span></div>
+      <div class="appbar"><span class="t">Scannen</span><span class="ic">✕</span></div>
+      <div class="scr" style="padding-bottom:14px">
+        <div class="cam"><div class="frame"></div><div class="qr"></div><div class="hint">QR-Code in den Rahmen halten</div></div>
+        <div class="nfcbox"><span class="wave">)))</span><div><b>NFC ist bereit</b><div class="small">Handy an den Tag am Behälter halten</div></div></div>
+        <div class="small mono" style="text-align:center">Erkannt: Zwilling · cc=1EC0 · Größe L</div>
+      </div>
+    </div>
+    <figcaption><b>Scan</b>Kamera und NFC laufen gleichzeitig, egal welcher Code am Behälter ist.</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>vorratswart.lan</span></div>
+      <div class="appbar"><span class="t">Einlagern</span><span class="ic">✕</span></div>
+      <div class="scr">
+        <div class="hero-c"><div><b>Dose groß 3</b><div class="small mono">1EC0 · NFC verknüpft</div></div><span class="pill">leer</span></div>
+        <div class="field"><label>Inhalt</label><div class="input"><span>Bolognese</span><span class="s">Gefriergut</span></div></div>
+        <div class="sugg"><span class="chip">Chili</span><span class="chip">Gulasch</span><span class="chip">Brühe</span></div>
+        <div class="row2">
+          <div class="field"><label>Menge</label><div class="input"><span>3</span><span class="s">Portionen ▾</span></div></div>
+          <div class="field"><label>Lagerort</label><div class="input"><span>Gefrier</span><span class="s">▾</span></div></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>Eingelagert</label><div class="input"><span>20.12.26</span></div></div>
+          <div class="field"><label>MHD</label><div class="input"><span>20.03.27</span><span class="s">+3 M</span></div></div>
+        </div>
+        <div class="btn">Einlagern</div>
+      </div>
+    </div>
+    <figcaption><b>Einlagern</b>Das MHD wird aus der üblichen Haltbarkeit des Produkts vorgeschlagen.</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>vorratswart.lan</span></div>
+      <div class="appbar"><span class="t">Dose groß 3</span><span class="ic">⋯</span></div>
+      <div class="scr">
+        <div class="item w"><span class="bar"></span><div><div class="n">Gemüsebrühe</div><div class="m">seit 12 Tagen · 1 l</div></div><span class="pill w">2 Tage</span></div>
+      </div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <span class="grab"></span>
+        <b style="font-family:var(--f-display);font-size:17px">Gemüsebrühe ausbuchen</b>
+        <div class="seg"><div class="on">Verbraucht</div><div>Teilweise</div><div>Weggeworfen</div></div>
+        <div class="toggle"><div><b>Auf die Einkaufsliste</b><div class="small">Wird auch an Alexa gesendet</div></div><span class="sw"></span></div>
+        <div class="field"><label>Name auf der Liste</label><div class="input"><span>Gemüsebrühe</span></div></div>
+        <div class="btn" style="margin:4px 0 0">Ausbuchen</div>
+      </div>
+    </div>
+    <figcaption><b>Ausbuchen</b>Ein Schritt setzt den Artikel gleich auf die Einkaufsliste.</figcaption>
+  </figure>
+
+  <figure class="shot">
+    <div class="phone">
+      <div class="status"><span>9:41</span><span>vorratswart.lan</span></div>
+      <div class="appbar"><span class="t">Statistik</span><span class="ic">▾</span></div>
+      <div class="scr">
+        <div class="chips"><span class="chip">30 T</span><span class="chip on">Quartal</span><span class="chip">Jahr</span></div>
+        <div class="spark">
+          <div class="small">Ausgebucht pro Woche</div>
+          <svg viewBox="0 0 220 56" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="48" x2="220" y2="48" stroke="var(--line)" stroke-width="1"/>
+            <line x1="0" y1="28" x2="220" y2="28" stroke="var(--line)" stroke-width="1" stroke-dasharray="2 3"/>
+            <path d="M0 40 L20 34 L40 37 L60 26 L80 30 L100 22 L120 27 L140 18 L160 24 L180 16 L200 20 L220 12 L220 48 L0 48 Z" fill="var(--accent-soft)"/>
+            <path d="M0 40 L20 34 L40 37 L60 26 L80 30 L100 22 L120 27 L140 18 L160 24 L180 16 L200 20 L220 12" fill="none" stroke="var(--accent)" stroke-width="2"/>
+            <circle cx="218" cy="12" r="3" fill="var(--accent)"/>
+          </svg>
+        </div>
+        <div class="grp">Meistverbraucht</div>
+        <div class="bars">
+          <div class="brow"><span>Reis</span><span class="tr"><i style="width:90%"></i></span><span class="v">4,5 kg</span></div>
+          <div class="brow"><span>Brühe</span><span class="tr"><i style="width:64%"></i></span><span class="v">6 l</span></div>
+          <div class="brow"><span>Bolognese</span><span class="tr"><i style="width:48%"></i></span><span class="v">2,4 kg</span></div>
+          <div class="brow"><span>Haferflocken</span><span class="tr"><i style="width:30%"></i></span><span class="v">1,5 kg</span></div>
+        </div>
+        <div class="summary" style="grid-template-columns:1fr 1fr">
+          <div class="c"><b>6 %</b><span>weggeworfen</span></div>
+          <div><b>19 T</b><span>Ø Lagerdauer</span></div>
+        </div>
+      </div>
+      <div class="nav"><span>Vorrat</span><span>Einkauf</span><span class="on">Statistik</span><span>Behälter</span></div>
+    </div>
+    <figcaption><b>Verbrauch</b>Beispieldaten. Errechnet aus dem Verlauf der ausgebuchten Einträge.</figcaption>
+  </figure>
+
+</div>
+</div>
+
+<div class="col" style="margin-top:56px">
+<section>
+  <h2>Plan</h2>
+  <div class="phases">
+    <div class="phase">
+      <h3>Phase 0 · Technik ausprobieren <small>1–2 Abende</small></h3>
+      <ul>
+        <li>5–10 Zwilling-Codes scannen und prüfen, ob <code>cc</code> eindeutig ist</li>
+        <li>Route im vorhandenen Reverse Proxy anlegen und prüfen, dass Chrome auf dem Handy die Seite ohne Zertifikatswarnung öffnet</li>
+        <li>Web-NFC auf deinem Handy testen: Tag lesen, URL schreiben, Seriennummer auslesen</li>
+        <li><code>alexa-remote2</code> anmelden und einen Testartikel auf die Einkaufsliste schreiben</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Phase 1 · Grundversion</h3>
+      <ul>
+        <li>Docker-Compose-Stack mit App und MariaDB, dazu Migrationen und Backup</li>
+        <li>API für Behälter, Codes, Produkte und Einträge</li>
+        <li>PWA mit QR-Scanner, Einlagern, Ausbuchen und MHD-Übersicht</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Phase 2 · NFC und eigene Etiketten</h3>
+      <ul>
+        <li>Tags lesen und beschreiben, Code einem vorhandenen Behälter zuordnen</li>
+        <li>Behälter direkt per Tag-URL öffnen</li>
+        <li>QR-Etikettenbogen als PDF erzeugen</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Phase 3 · Einkaufsliste und Alexa</h3>
+      <ul>
+        <li>Eigene Einkaufsliste mit Outbox</li>
+        <li>Alexa-Worker mit Wiederholungen und sichtbarem Sync-Status</li>
+        <li>Einstellungsseite für das Amazon-Cookie und den Ziel-Echo</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <h3>Phase 4 · Verbrauchstracking und Erinnerungen</h3>
+      <ul>
+        <li>Statistikseite mit Verbrauch, Lagerdauer, Wegwerfquote und Reichweite</li>
+        <li>Optional eine tägliche MHD-Erinnerung über ntfy</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Projektstruktur</h2>
+<pre class="codeblock">vorratswart/                 npm-Workspaces
+├─ docker-compose.yml        app · mariadb · backup
+├─ Dockerfile                ein Image: baut shared, web und server
+├─ .env.example
+├─ packages/shared/          gemeinsam für Server und App:
+│                            API-Verträge (zod), Einheiten, Code-Parser
+├─ server/                   Fastify-API als modularer Monolith
+│  └─ src/
+│     ├─ core/               Konfiguration, DB, Fehler, Ereignisse, Outbox
+│     ├─ db/migrations/
+│     └─ modules/            locations · products · containers · stock · …
+└─ web/                      Angular-PWA
+   └─ src/app/
+      ├─ core/               API-Clients, Scanner, NFC
+      ├─ shared/             wiederverwendbare Bausteine
+      └─ features/           overview · scan · stock · containers · products</pre>
+  <p>Jedes Fachmodul bringt eigene Routen, Service und Repository mit. Ein neues Modul wird an einer Stelle registriert. Module rufen sich nicht direkt auf, sondern reagieren auf Ereignisse wie <code>stock.consumed</code>. So kann die Einkaufsliste oder eine spätere Integration andocken, ohne den Lagerbestand anzufassen.</p>
+</section>
+
+<section>
+  <h2>Lückenprüfung</h2>
+  <p>Diese Punkte fehlten im ersten Konzept. Ich habe sie so entschieden:</p>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Thema</th><th>Entscheidung</th></tr></thead>
+      <tbody>
+        <tr><td>Fehlbuchung</td><td>Die letzte Buchung eines Eintrags lässt sich rückgängig machen</td></tr>
+        <tr><td>Unbekannter Code</td><td>Neuen Behälter anlegen oder Code einem vorhandenen zuordnen</td></tr>
+        <tr><td>Umlagern</td><td>Lagerort wechseln, z. B. in den Gefrierschrank. Das MHD lässt sich dabei anpassen</td></tr>
+        <tr><td>Stammdaten</td><td>Seiten zum Pflegen von Behältern, Produkten und Lagerorten</td></tr>
+        <tr><td>Datum und Zeit</td><td>MHD und Einlagerung als reines Datum. Zeitstempel in UTC, Anzeige in Europe/Berlin</td></tr>
+        <tr><td>Offline</td><td>Die App-Hülle lädt offline. Buchungen brauchen das Heimnetz und werden nicht zwischengespeichert</td></tr>
+        <tr><td>App-Updates</td><td>Neue Version wird erkannt, ein Hinweis bietet „Neu laden“ an</td></tr>
+        <tr><td>API</td><td>Versioniert unter <code>/api/v1</code>, Eingaben geprüft mit zod, OpenAPI-Doku unter <code>/api/docs</code>, einheitliches Fehlerformat</td></tr>
+        <tr><td>Betrieb</td><td>Healthcheck, strukturierte Logs, Konfiguration über Umgebungsvariablen, Migrationen beim Start</td></tr>
+        <tr><td>Backup</td><td>Täglicher Dump mit 14 Tagen Aufbewahrung. Die Wiederherstellung ist im README beschrieben</td></tr>
+        <tr><td>Qualität</td><td>TypeScript strikt, ESLint, Unit-Tests mit Vitest. Integrationstests gegen MariaDB laufen in GitHub Actions</td></tr>
+        <tr><td>Zwilling-Altdaten</td><td>Lassen sich nicht automatisch übernehmen. Beim ersten Scan eines Behälters trägst du den Inhalt neu ein</td></tr>
+        <tr><td>Später möglich</td><td>Produkt-Barcode (EAN) über Open Food Facts, Login für mehrere Nutzer, weitere Einkaufslisten-Ziele</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <h2>Geklärt</h2>
+  <ul>
+    <li><code>cc</code> ist der Behälter-Code und damit der Schlüssel.</li>
+    <li>Ein Behälter hat genau einen Inhalt mit Mengenangabe.</li>
+    <li>Das Frontend ist Angular als PWA.</li>
+    <li>Spalten tragen ein 4-Zeichen-Präfix ihrer Tabelle.</li>
+    <li>Mengen gibt es in Portionen und normalen Einheiten (g, kg, ml, l, Stück).</li>
+    <li>HTTPS läuft über den vorhandenen Reverse Proxy. Vorratswart bringt keinen eigenen mit.</li>
+  </ul>
+</section>
+
+<p class="footer">Konzeptstand vom 20.12.2026. Mockups und Statistikwerte sind Beispiele.</p>
+</div>
