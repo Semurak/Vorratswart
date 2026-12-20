@@ -35,6 +35,18 @@ export interface StockServiceOptions {
 }
 
 /**
+ * What the stock module needs from a shopping list. Implemented by the shopping module and
+ * injected in services.ts, so stock does not depend on it directly.
+ */
+export interface ShoppingListPort {
+  /** Adds an item inside the caller's transaction. */
+  addFromCheckout(
+    db: Executor,
+    item: { name: string; productId: number; entryId: number },
+  ): Promise<void>;
+}
+
+/**
  * Stock bookings: store, check out (fully or partially), move, correct and undo.
  * Every change writes a movement with the previous state, so it can be undone and
  * consumption can be analysed later.
@@ -44,6 +56,7 @@ export class StockService {
     private readonly db: Db,
     private readonly clock: Clock,
     private readonly products: ProductsService,
+    private readonly shoppingList: ShoppingListPort,
     private readonly options: StockServiceOptions,
   ) {}
 
@@ -176,6 +189,13 @@ export class StockService {
       });
 
       const product = await this.products.get(entry.stoc_prod_id, trx);
+      if (input.addToShoppingList) {
+        await this.shoppingList.addFromCheckout(trx, {
+          name: input.shoppingName ?? product.shoppingName ?? product.name,
+          productId: product.id,
+          entryId: id,
+        });
+      }
       await enqueueEvent(trx, 'stock.checked_out', {
         entryId: id,
         containerId: entry.stoc_cont_id,

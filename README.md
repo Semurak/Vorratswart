@@ -62,6 +62,31 @@ Die Backups landen standardmäßig im Docker-Volume `backups`. Mit `BACKUP_PATH`
 Pfad auf dem Host) legst du sie stattdessen in einen Ordner, z. B. auf ein NAS. Relative Pfade
 funktionieren in Git-Stacks von Portainer nicht.
 
+## Alexa-Einkaufsliste verbinden
+
+Vorratswart führt eine eigene Einkaufsliste. Neue Artikel (von Hand oder beim Ausbuchen mit
+„Auf die Einkaufsliste“) werden zusätzlich an die Alexa-Einkaufsliste gesendet, wenn Alexa
+verbunden ist. Die Übertragung geht nur in eine Richtung: Abhaken in Vorratswart ändert die
+Alexa-Liste nicht.
+
+1. In Portainer `ALEXA_PROXY_HOST` auf die LAN-IP des Docker-Hosts setzen, z. B.
+   `192.168.178.20`, und den Stack neu deployen. Port `3456` (`ALEXA_PROXY_PORT`) muss
+   im Heimnetz erreichbar sein.
+2. In der App **Mehr → Mit Alexa verbinden** tippen und **Bei Amazon anmelden** öffnen.
+   Die Seite läuft direkt unter `http://<IP>:3456/`, nicht über den Reverse Proxy.
+   Am besten am PC öffnen; auf einem Handy mit installierter Alexa-App klappt die Anmeldung
+   manchmal nicht.
+3. Bei Amazon anmelden und mit der Authenticator-App bestätigen. Danach zeigt die App
+   „verbunden“. Mit **Test senden** prüfst du die Verbindung.
+
+Vorratswart sieht dein Amazon-Passwort nicht. Gespeichert wird nur die Anmeldesitzung,
+verschlüsselt mit `APP_SECRET`. Wird `APP_SECRET` geändert, musst du dich neu anmelden.
+
+Die Anbindung nutzt die inoffizielle Bibliothek `alexa-remote2`, weil Amazon keine
+öffentliche Schnittstelle für die Einkaufsliste anbietet. Ändert Amazon etwas, kann der
+Versand ausfallen. Die Liste in Vorratswart funktioniert trotzdem weiter, und fehlgeschlagene
+Artikel lassen sich in der Liste erneut senden.
+
 ## Backup und Wiederherstellung
 
 Der Dienst `backup` legt täglich um 3 Uhr (`BACKUP_HOUR`) einen Dump ab und löscht Dumps nach
@@ -107,7 +132,8 @@ Die Testdatenbank wird dabei geleert. In GitHub Actions laufen sie automatisch.
 packages/shared/   Gemeinsam für Server und App: Einheiten, Datumslogik, Code-Parser, API-Verträge
 server/            Fastify-API als modularer Monolith
   src/core/        Konfiguration, Datenbank, Migrationen, Fehler, Outbox
-  src/modules/     locations · products · containers · stock · health
+  src/modules/     locations · products · containers · stock · shopping · settings · health
+  src/integrations alexa (über Outbox-Ereignisse angebunden)
 web/               Angular-PWA
   src/app/core/    API-Clients, Scanner, NFC, Toasts, App-Updates
   src/app/features Seiten je Fachbereich

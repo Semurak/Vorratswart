@@ -26,6 +26,11 @@ const EnvSchema = z.object({
   OUTBOX_POLL_MS: z.coerce.number().int().min(250).default(5000),
   /** Directory of the built Angular frontend. Empty = serve the API only. */
   WEB_ROOT: z.string().optional(),
+
+  /** Host or LAN IP of the Docker host, as typed in the browser to open the Amazon login proxy. */
+  ALEXA_PROXY_HOST: z.string().optional(),
+  ALEXA_PROXY_PORT: z.coerce.number().int().min(1).max(65535).default(3456),
+  AMAZON_PAGE: z.string().default('amazon.de'),
 });
 
 export interface AppConfig {
@@ -48,6 +53,11 @@ export interface AppConfig {
   migrateOnStart: boolean;
   outboxPollMs: number;
   webRoot: string | undefined;
+  alexa: {
+    proxyHost: string | undefined;
+    proxyPort: number;
+    amazonPage: string;
+  };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -77,5 +87,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     migrateOnStart: e.MIGRATE_ON_START,
     outboxPollMs: e.OUTBOX_POLL_MS,
     webRoot: e.WEB_ROOT || undefined,
+    alexa: {
+      proxyHost: e.ALEXA_PROXY_HOST || undefined,
+      proxyPort: e.ALEXA_PROXY_PORT,
+      amazonPage: e.AMAZON_PAGE,
+    },
   };
 }

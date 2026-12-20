@@ -1,0 +1,77 @@
+<div class="page">
+  <header class="page-head">
+    <h1>Einkauf</h1>
+    <button type="button" class="icon-btn" (click)="reload()" aria-label="Aktualisieren">↻</button>
+  </header>
+
+  @if (alexa.hasValue() && alexa.value().state !== 'connected') {
+    <a class="card hint-card" routerLink="/settings">
+      <span>Alexa ist nicht verbunden. Artikel bleiben nur hier in der Liste.</span>
+      <span class="small">Verbinden →</span>
+    </a>
+  }
+
+  <form class="add" (ngSubmit)="add()">
+    <input
+      class="input"
+      name="newName"
+      [ngModel]="newName()"
+      (ngModelChange)="newName.set($event)"
+      placeholder="Artikel hinzufügen"
+      aria-label="Artikel hinzufügen"
+      autocomplete="off"
+    />
+    <button type="submit" class="btn" [disabled]="!newName().trim()">Hinzufügen</button>
+  </form>
+
+  @if (items.error()) {
+    <div class="card empty"><p>Die Liste konnte nicht geladen werden.</p></div>
+  }
+
+  <ul class="list" aria-label="Offene Artikel">
+    @for (item of open(); track item.id) {
+      <li class="card item">
+        <input type="checkbox" class="check" [checked]="false" (change)="toggle(item)" [attr.aria-label]="item.name + ' erledigt'" />
+        <span class="text">
+          <b>{{ item.name }}</b>
+          <span class="small muted">
+            {{ item.source === 'checkout' ? 'Aus dem Vorrat' : 'Von Hand' }} · {{ item.createdAt | date: 'dd.MM. HH:mm' }}
+          </span>
+        </span>
+        @if (item.sync.status; as sync) {
+          @if (sync === 'failed') {
+            <button type="button" class="pill expired" (click)="resync(item)" [title]="item.sync.error ?? ''">
+              Fehler · neu senden
+            </button>
+          } @else {
+            <span class="pill" [class.neutral]="sync !== 'synced'">{{ syncLabels[sync] }}</span>
+          }
+        }
+      </li>
+    } @empty {
+      @if (items.hasValue()) {
+        <li class="card empty">
+          <p>Die Einkaufsliste ist leer.</p>
+          <p class="small">Beim Ausbuchen kannst du Artikel direkt auf die Liste setzen.</p>
+        </li>
+      }
+    }
+  </ul>
+
+  @if (done().length) {
+    <button type="button" class="btn ghost small" (click)="showDone.set(!showDone())">
+      {{ showDone() ? 'Erledigte ausblenden' : 'Erledigte anzeigen (' + done().length + ')' }}
+    </button>
+    @if (showDone()) {
+      <ul class="list" aria-label="Erledigte Artikel">
+        @for (item of done(); track item.id) {
+          <li class="card item done">
+            <input type="checkbox" class="check" [checked]="true" (change)="toggle(item)" [attr.aria-label]="item.name + ' wieder öffnen'" />
+            <span class="text"><b>{{ item.name }}</b></span>
+            <button type="button" class="btn ghost small" (click)="remove(item)">Löschen</button>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

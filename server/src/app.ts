@@ -13,10 +13,12 @@ import {
 import { ERROR_CODES, type ApiError } from '@vorratswart/shared/contracts';
 import type { Db } from './core/db/database.js';
 import { registerErrorHandler } from './core/http/error-handler.js';
+import { alexaRoutes } from './integrations/alexa/alexa.routes.js';
 import { containersRoutes } from './modules/containers/containers.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { locationsRoutes } from './modules/locations/locations.routes.js';
 import { productsRoutes } from './modules/products/products.routes.js';
+import { shoppingRoutes } from './modules/shopping/shopping.routes.js';
 import { stockRoutes } from './modules/stock/stock.routes.js';
 import type { AppServices } from './services.js';
 
@@ -27,12 +29,12 @@ export interface BuildAppOptions {
   services: AppServices;
   version: string;
   webRoot?: string | undefined;
-  logger?: FastifyServerOptions['logger'];
+  logger?: FastifyServerOptions['loggerInstance'];
 }
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: options.logger ?? false,
+    ...(options.logger ? { loggerInstance: options.logger } : { logger: false }),
     // The app runs behind the reverse proxy; trust its forwarded headers.
     trustProxy: true,
   }).withTypeProvider<ZodTypeProvider>();
@@ -58,6 +60,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       await api.register(productsRoutes, { services });
       await api.register(containersRoutes, { services });
       await api.register(stockRoutes, { services });
+      await api.register(shoppingRoutes, { services });
+      await api.register(alexaRoutes, { services });
     },
     { prefix: API_PREFIX },
   );

@@ -4,6 +4,7 @@ import { fixedClock, type Clock } from '../src/core/clock.js';
 import { createDatabase, type Db } from '../src/core/db/database.js';
 import { migrateToLatest } from '../src/core/db/migrator.js';
 import { createServices } from '../src/services.js';
+import { FakeAlexaGateway } from './fake-alexa.js';
 
 export const TEST_NOW = new Date('2026-12-20T10:00:00Z');
 
@@ -34,11 +35,21 @@ export async function resetDatabase(db: Db): Promise<void> {
   await migrateToLatest(db);
 }
 
+export const TEST_APP_SECRET = 'test-secret-test-secret-test-secret-123';
+
 export async function createTestApp(db: Db, clock: Clock = fixedClock(TEST_NOW)) {
-  const services = createServices(db, clock, {
-    dueSoonDays: 7,
-    publicBaseUrl: 'https://vorratswart.test',
-  });
+  const alexaGateway = new FakeAlexaGateway();
+  const services = createServices(
+    db,
+    clock,
+    {
+      dueSoonDays: 7,
+      publicBaseUrl: 'https://vorratswart.test',
+      appSecret: TEST_APP_SECRET,
+      alexa: { proxyHost: '192.168.1.10', proxyPort: 3456, amazonPage: 'amazon.de' },
+    },
+    { alexaGateway },
+  );
   const app = await buildApp({ db, services, version: 'test' });
-  return { app, services };
+  return { app, services, alexaGateway };
 }

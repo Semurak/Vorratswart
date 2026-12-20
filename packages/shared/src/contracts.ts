@@ -8,3 +8,5 @@ export * from './api/locations.js';
 export * from './api/products.js';
 export * from './api/stock.js';
 export * from './api/containers.js';
+export * from './api/shopping.js';
+export * from './api/integrations.js';

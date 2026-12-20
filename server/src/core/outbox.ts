@@ -1,5 +1,5 @@
 import { sql } from 'kysely';
-import type { FastifyBaseLogger } from 'fastify';
+import type { Logger } from './logger.js';
 import type { Db, Executor } from './db/database.js';
 import type { Clock } from './clock.js';
 import type { DomainEvents, EventTopic } from './events.js';
@@ -49,7 +49,7 @@ export class OutboxWorker {
   constructor(
     private readonly db: Db,
     private readonly clock: Clock,
-    private readonly logger: FastifyBaseLogger,
+    private readonly logger: Logger,
     private readonly pollMs: number,
   ) {}
 

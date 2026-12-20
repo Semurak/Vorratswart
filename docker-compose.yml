@@ -21,9 +21,16 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
       TIME_ZONE: ${TIME_ZONE:-Europe/Berlin}
       DUE_SOON_DAYS: ${DUE_SOON_DAYS:-7}
+      # Amazon login proxy for the Alexa shopping list (optional)
+      ALEXA_PROXY_HOST: ${ALEXA_PROXY_HOST:-}
+      ALEXA_PROXY_PORT: ${ALEXA_PROXY_PORT:-3456}
+      AMAZON_PAGE: ${AMAZON_PAGE:-amazon.de}
     ports:
       # Only the reverse proxy should talk to this port.
       - "${APP_PORT:-8080}:3000"
+      # Amazon login proxy. Must be opened directly (http://ALEXA_PROXY_HOST:PORT/),
+      # not through the reverse proxy, and host and container port must be equal.
+      - "${ALEXA_PROXY_PORT:-3456}:${ALEXA_PROXY_PORT:-3456}"
 
   db:
     image: mariadb:11.8

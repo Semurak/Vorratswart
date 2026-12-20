@@ -42,6 +42,16 @@ export const routes: Routes = [
     loadComponent: () => import('./features/stock/store.page').then((m) => m.StorePage),
   },
   {
+    path: 'shopping',
+    title: 'Einkauf',
+    loadComponent: () => import('./features/shopping/shopping.page').then((m) => m.ShoppingPage),
+  },
+  {
+    path: 'settings',
+    title: 'Mehr',
+    loadComponent: () => import('./features/settings/settings.page').then((m) => m.SettingsPage),
+  },
+  {
     path: 'products',
     title: 'Produkte',
     loadComponent: () => import('./features/products/products.page').then((m) => m.ProductsPage),

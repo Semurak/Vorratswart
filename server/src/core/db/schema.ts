@@ -1,5 +1,5 @@
 import type { ColumnType, Generated, Insertable, Selectable, Updateable } from 'kysely';
-import type { CodeType, MovementType, StockStatus, Unit } from '@vorratswart/shared/contracts';
+import type { CodeType, MovementType, StockStatus, SyncStatus, Unit } from '@vorratswart/shared/contracts';
 
 /**
  * Database schema.
@@ -18,6 +18,8 @@ import type { CodeType, MovementType, StockStatus, Unit } from '@vorratswart/sha
  * | stock_entry    | stoc_  |
  * | stock_movement | stmv_  |
  * | outbox         | outb_  |
+ * | shopping_item  | shop_  |
+ * | setting        | sett_  |
  *
  * Prefixes must stay unique across the database; check this table before adding a new one.
  */
@@ -131,6 +133,31 @@ export interface OutboxTable {
   outb_created_at: CreatedAt;
 }
 
+export interface ShoppingItemTable {
+  shop_id: Generated<number>;
+  shop_name: string;
+  shop_quantity: number | null;
+  shop_unit: Unit | null;
+  shop_prod_id: number | null;
+  shop_stoc_id: number | null;
+  shop_status: ColumnType<'open' | 'done', 'open' | 'done' | undefined, 'open' | 'done'>;
+  shop_source: ColumnType<'manual' | 'checkout', 'manual' | 'checkout' | undefined, 'manual' | 'checkout'>;
+  shop_sync_status: SyncStatus | null;
+  shop_sync_error: string | null;
+  shop_synced_at: Date | null;
+  shop_done_at: Date | null;
+  shop_created_at: CreatedAt;
+  shop_updated_at: UpdatedAt;
+}
+
+export interface SettingTable {
+  sett_key: string;
+  /** Plain JSON, or an encrypted envelope when sett_is_secret is true. */
+  sett_value: string;
+  sett_is_secret: ColumnType<boolean, boolean | undefined, boolean>;
+  sett_updated_at: UpdatedAt;
+}
+
 export interface Database {
   container: ContainerTable;
   container_code: ContainerCodeTable;
@@ -140,6 +167,8 @@ export interface Database {
   stock_entry: StockEntryTable;
   stock_movement: StockMovementTable;
   outbox: OutboxTable;
+  shopping_item: ShoppingItemTable;
+  setting: SettingTable;
 }
 
 export type ContainerRow = Selectable<ContainerTable>;
@@ -151,3 +180,4 @@ export type ProductUpdate = Updateable<ProductTable>;
 export type StockEntryRow = Selectable<StockEntryTable>;
 export type StockMovementRow = Selectable<StockMovementTable>;
 export type OutboxRow = Selectable<OutboxTable>;
+export type ShoppingItemRow = Selectable<ShoppingItemTable>;

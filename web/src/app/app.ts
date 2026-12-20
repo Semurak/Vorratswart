@@ -21,9 +21,9 @@ interface NavItem {
 export class App {
   protected readonly nav: NavItem[] = [
     { path: '/', label: 'Vorrat', icon: 'M4 6h16M4 12h16M4 18h10', exact: true },
+    { path: '/shopping', label: 'Einkauf', icon: 'M3 4h2l2.4 11h10.2L20 7H6.2M9 20a1 1 0 100-2 1 1 0 000 2zm8 0a1 1 0 100-2 1 1 0 000 2z', exact: false },
     { path: '/containers', label: 'Behälter', icon: 'M6 7h12l-1 13H7L6 7zM5 4h14v3H5z', exact: false },
-    { path: '/products', label: 'Produkte', icon: 'M4 7l8-4 8 4-8 4-8-4zm0 5l8 4 8-4M4 17l8 4 8-4', exact: false },
-    { path: '/locations', label: 'Orte', icon: 'M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zm0-8.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z', exact: false },
+    { path: '/settings', label: 'Mehr', icon: 'M5 12h.01M12 12h.01M19 12h.01', exact: false },
   ];
 
   constructor() {

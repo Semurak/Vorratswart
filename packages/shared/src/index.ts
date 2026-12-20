@@ -12,3 +12,5 @@ export type * from './api/locations.js';
 export type * from './api/products.js';
 export type * from './api/stock.js';
 export type * from './api/containers.js';
+export type * from './api/shopping.js';
+export type * from './api/integrations.js';

@@ -1,6 +1,7 @@
 import { Migrator, type Migration, type MigrationProvider } from 'kysely/migration';
 import type { Db } from './database.js';
 import * as m0001 from './migrations/0001-initial.js';
+import * as m0002 from './migrations/0002-shopping-and-settings.js';
 
 /**
  * Migrations are registered statically instead of being read from disk,
@@ -9,6 +10,7 @@ import * as m0001 from './migrations/0001-initial.js';
  */
 const MIGRATIONS: Record<string, Migration> = {
   '0001-initial': m0001,
+  '0002-shopping-and-settings': m0002,
 };
 
 const provider: MigrationProvider = {

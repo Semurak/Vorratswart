@@ -31,6 +31,10 @@ export interface DomainEvents {
     entryId: number;
     movementId: number;
   };
+  'shopping.item_added': {
+    itemId: number;
+    name: string;
+  };
 }
 
 export type EventTopic = keyof DomainEvents;

@@ -20,13 +20,13 @@ type Mode = 'consumed' | 'partial' | 'discarded';
       <p class="small muted">Im Behälter: {{ entry().quantity | quantity: entry().unit }}</p>
 
       <div class="segmented" role="group" aria-label="Art">
-        <button type="button" [attr.aria-pressed]="mode() === 'consumed'" (click)="mode.set('consumed')">
+        <button type="button" [attr.aria-pressed]="mode() === 'consumed'" (click)="setMode('consumed')">
           Verbraucht
         </button>
-        <button type="button" [attr.aria-pressed]="mode() === 'partial'" (click)="mode.set('partial')">
+        <button type="button" [attr.aria-pressed]="mode() === 'partial'" (click)="setMode('partial')">
           Teilweise
         </button>
-        <button type="button" [attr.aria-pressed]="mode() === 'discarded'" (click)="mode.set('discarded')">
+        <button type="button" [attr.aria-pressed]="mode() === 'discarded'" (click)="setMode('discarded')">
           Weggeworfen
         </button>
       </div>
@@ -51,6 +51,20 @@ type Mode = 'consumed' | 'partial' | 'discarded';
         </div>
       }
 
+      <label class="toggle">
+        <span>
+          <b>Auf die Einkaufsliste</b>
+          <span class="small muted">Wird an Alexa gesendet, wenn verbunden</span>
+        </span>
+        <input type="checkbox" role="switch" [ngModel]="addToList()" (ngModelChange)="addToList.set($event)" />
+      </label>
+      @if (addToList()) {
+        <div class="field">
+          <label for="shop-name">Name auf der Liste</label>
+          <input id="shop-name" class="input" [ngModel]="shoppingName()" (ngModelChange)="shoppingName.set($event)" [placeholder]="entry().product.name" />
+        </div>
+      }
+
       <button type="button" class="btn block" [class.danger]="mode() === 'discarded'" [disabled]="saving() || !partialValid()" (click)="submit()">
         {{ mode() === 'discarded' ? 'Wegwerfen' : 'Ausbuchen' }}
       </button>
@@ -68,6 +82,9 @@ export class CheckoutSheetComponent {
   protected readonly mode = signal<Mode>('consumed');
   protected readonly quantity = signal<number | null>(1);
   protected readonly saving = signal(false);
+  /** Default on: a used-up product usually needs to be bought again. */
+  protected readonly addToList = signal(true);
+  protected readonly shoppingName = signal('');
   protected readonly unitLabel = computed(() => UNIT_LABELS[this.entry().unit].plural);
 
   protected readonly partialValid = computed(() => {
@@ -76,6 +93,12 @@ export class CheckoutSheetComponent {
     return q > 0 && q < this.entry().quantity;
   });
 
+  /** A partial checkout usually leaves enough, so it does not go on the list by default. */
+  protected setMode(mode: Mode): void {
+    this.mode.set(mode);
+    this.addToList.set(mode !== 'partial');
+  }
+
   protected async submit(): Promise<void> {
     this.saving.set(true);
     const mode = this.mode();
@@ -83,6 +106,10 @@ export class CheckoutSheetComponent {
       const entry = await firstValueFrom(
         this.stockApi.checkout(this.entry().id, {
           kind: mode === 'discarded' ? 'discarded' : 'consumed',
+          addToShoppingList: this.addToList(),
+          ...(this.addToList() && this.shoppingName().trim()
+            ? { shoppingName: this.shoppingName().trim() }
+            : {}),
           ...(mode === 'partial' ? { quantity: Number(this.quantity()) } : {}),
         }),
       );

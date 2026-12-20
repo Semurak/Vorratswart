@@ -74,6 +74,10 @@ export type StoreStockInput = z.input<typeof StoreStockSchema>;
 
 export const CheckoutStockSchema = z.object({
   kind: z.enum(['consumed', 'discarded']),
+  /** Put the product on the shopping list (and sync it to Alexa, if connected). */
+  addToShoppingList: z.boolean().default(false),
+  /** Name on the shopping list. Defaults to the product's shopping name or name. */
+  shoppingName: NameSchema.optional(),
   /** Quantity taken out. If omitted, everything is checked out. */
   quantity: QuantitySchema.optional(),
   note: NoteSchema.optional(),
