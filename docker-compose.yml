@@ -4,6 +4,9 @@ services:
   app:
     build: .
     image: vorratswart:latest
+    # Built locally from the repository; never try to pull it from a registry
+    # (Portainer's "re-pull image" would otherwise fail on redeploy).
+    pull_policy: build
     restart: unless-stopped
     depends_on:
       db:
@@ -46,6 +49,7 @@ services:
   backup:
     build: ./docker/backup
     image: vorratswart-backup:latest
+    pull_policy: build
     restart: unless-stopped
     depends_on:
       db:

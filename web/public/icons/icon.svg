@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Vorratswart app icon: a preserving jar inside scanner corners.
+       Full-bleed background so it also works as a maskable icon (content within the 80% safe zone). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#258a72"/>
+      <stop offset="1" stop-color="#0f4135"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dcefe8"/>
+    </linearGradient>
+    <linearGradient id="jam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6b94a"/>
+      <stop offset="1" stop-color="#e0892b"/>
+    </linearGradient>
+    <clipPath id="body">
+      <rect x="178" y="208" width="156" height="158" rx="34"/>
+    </clipPath>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- scanner corners -->
+  <g fill="none" stroke="#8fe0c5" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M124 182V146a22 22 0 0 1 22-22h36"/>
+    <path d="M330 124h36a22 22 0 0 1 22 22v36"/>
+    <path d="M388 330v36a22 22 0 0 1-22 22h-36"/>
+    <path d="M182 388h-36a22 22 0 0 1-22-22v-36"/>
+  </g>
+
+  <!-- jar -->
+  <rect x="200" y="188" width="112" height="28" rx="6" fill="#cfe8df"/>
+  <rect x="178" y="208" width="156" height="158" rx="34" fill="url(#glass)"/>
+  <g clip-path="url(#body)">
+    <path d="M170 286c28-12 52-12 86 0s58 12 86 0v90H170z" fill="url(#jam)"/>
+  </g>
+  <rect x="196" y="226" width="14" height="52" rx="7" fill="#ffffff" opacity="0.9"/>
+  <!-- lid -->
+  <rect x="188" y="156" width="136" height="40" rx="12" fill="#8fe0c5"/>
+  <rect x="188" y="182" width="136" height="14" rx="4" fill="#6cc9ab"/>
+</svg>
