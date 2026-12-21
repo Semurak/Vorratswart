@@ -12,6 +12,8 @@ export class FakeTelegramGateway implements TelegramGateway {
   readonly sent: { chatId: number; html: string }[] = [];
   updates: TelegramUpdate[] = [];
   failSend = false;
+  /** Simulates a group that Telegram upgraded to a supergroup with a new chat id. */
+  upgradedGroups = new Map<number, number>();
 
   async getMe(token: string): Promise<TelegramBot> {
     if (token !== FAKE_TELEGRAM_TOKEN) throw new TelegramApiError('Unauthorized', 401);
@@ -25,16 +27,25 @@ export class FakeTelegramGateway implements TelegramGateway {
 
   async sendMessage(_token: string, chatId: number, html: string): Promise<void> {
     if (this.failSend) throw new TelegramApiError('Too Many Requests', 429);
+    const upgradedTo = this.upgradedGroups.get(chatId);
+    if (upgradedTo !== undefined) {
+      throw new TelegramApiError('Bad Request: group chat was upgraded to a supergroup chat', 400, upgradedTo);
+    }
     this.sent.push({ chatId, html });
   }
 
-  /** Simulates the user opening the deep link. */
+  /** Simulates the user opening the private deep link. */
   startChat(code: string, chatId = 42, name = 'Max'): void {
+    this.push({ id: chatId, type: 'private', name }, `/start ${code}`);
+  }
+
+  /** Simulates adding the bot to a group through the startgroup deep link. */
+  startGroup(code: string, chatId = -1001, name = 'Haushalt', botName = 'vorrat_test_bot'): void {
+    this.push({ id: chatId, type: 'group', name }, `/start@${botName} ${code}`);
+  }
+
+  private push(chat: TelegramUpdate['chat'], text: string): void {
     const updateId = (this.updates.at(-1)?.updateId ?? 100) + 1;
-    this.updates.push({
-      updateId,
-      chat: { id: chatId, type: 'private', name },
-      text: `/start ${code}`,
-    });
+    this.updates.push({ updateId, chat, text });
   }
 }

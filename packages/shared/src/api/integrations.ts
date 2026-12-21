@@ -57,10 +57,16 @@ export const TelegramStatusSchema = z.object({
   state: TelegramStateSchema,
   /** Bot username without @. */
   botName: z.string().nullable(),
-  /** Deep link that opens the bot and sends the link code (while awaiting_chat). */
+  /** Deep link that opens a private chat with the bot and sends the link code (while awaiting_chat). */
   linkUrl: z.string().nullable(),
+  /** Deep link that lets the user pick a group, adds the bot and sends the link code there. */
+  groupLinkUrl: z.string().nullable(),
+  /** Code the user can send manually: `/start <code>`. */
+  linkCode: z.string().nullable(),
   /** Name of the linked chat. */
   chatName: z.string().nullable(),
+  /** True when messages go to a group instead of a private chat. */
+  chatIsGroup: z.boolean(),
   preferences: TelegramPreferencesSchema,
   /** Date of the last daily message (YYYY-MM-DD). */
   lastDigestDate: z.string().nullable(),

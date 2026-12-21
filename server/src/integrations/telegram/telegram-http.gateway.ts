@@ -14,6 +14,7 @@ interface ApiResponse<T> {
   result?: T;
   description?: string;
   error_code?: number;
+  parameters?: { migrate_to_chat_id?: number };
 }
 
 interface RawChat {
@@ -87,6 +88,7 @@ export class HttpTelegramGateway implements TelegramGateway {
       throw new TelegramApiError(
         payload?.description ?? `Telegram answered with HTTP ${response.status}`,
         payload?.error_code ?? response.status,
+        payload?.parameters?.migrate_to_chat_id,
       );
     }
     return payload.result;

@@ -96,14 +96,19 @@ meldet sich der Bot, wenn die Alexa-Verbindung abbricht.
 1. In Telegram `@BotFather` öffnen, `/newbot` senden und Namen sowie Benutzernamen vergeben.
    BotFather schickt dir einen Token.
 2. In der App **Mehr → Telegram** den Token einfügen und **Verbinden** tippen.
-3. **In Telegram öffnen** tippen und im Bot auf **Starten**. Die App erkennt das nach wenigen
-   Sekunden und der Bot schickt eine Begrüßung.
+3. Empfänger wählen. Die App erkennt das nach wenigen Sekunden und der Bot schickt eine Begrüßung.
+   - **Nur an mich:** **In Telegram öffnen** tippen und im Bot auf **Starten**.
+   - **An eine Gruppe** (ganzer Haushalt): Gruppe vorher in Telegram anlegen, dann
+     **Zu einer Gruppe hinzufügen** tippen und die Gruppe auswählen. Alle Mitglieder bekommen
+     dieselben Nachrichten; wer keine mehr will, verlässt die Gruppe.
 4. Uhrzeit (Standard 8 Uhr, Zeitzone `TIME_ZONE`) und Warnungen in derselben Karte einstellen.
    **Jetzt senden** schickt die aktuelle Übersicht sofort.
 
 Der Token wird verschlüsselt mit `APP_SECRET` gespeichert. Vorratswart braucht dafür nur
 ausgehenden Zugriff auf `api.telegram.org`; es muss kein Port freigegeben werden. Verbunden wird
 nur der Chat, der den Link aus der App geöffnet hat; fremde Nachrichten an den Bot werden ignoriert.
+Der Bot liest danach keine Nachrichten mehr und kennt keine Befehle, er sendet nur. Wer den Bot
+nicht in Gruppen nutzt, kann das bei `@BotFather` mit `/setjoingroups` ganz abschalten.
 Läuft der Container zur eingestellten Uhrzeit nicht, kommt die Nachricht beim nächsten Start.
 
 ## Statistik

@@ -27,6 +27,8 @@ export class TelegramApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** Set when a group was upgraded to a supergroup; messages must go to this new chat id. */
+    readonly migrateToChatId?: number,
   ) {
     super(message);
     this.name = 'TelegramApiError';

@@ -78,11 +78,12 @@ export function allFreshMessage(dueSoonDays: number): string {
   return `<b>Vorratswart</b>\n\n✅ Alles frisch. In den nächsten ${dueSoonDays} Tagen läuft nichts ab.`;
 }
 
-export function welcomeMessage(): string {
+export function welcomeMessage(isGroup: boolean): string {
+  const audience = isGroup ? 'Ihr bekommt' : 'Du bekommst';
   return (
     '<b>Vorratswart ist verbunden</b> ✅\n\n' +
-    'Du bekommst hier jeden Tag eine Nachricht, wenn etwas abgelaufen ist oder bald abläuft. ' +
-    'Uhrzeit und Benachrichtigungen stellst du in der App unter „Mehr“ ein.'
+    `${audience} hier jeden Tag eine Nachricht, wenn etwas abgelaufen ist oder bald abläuft. ` +
+    'Uhrzeit und Benachrichtigungen lassen sich in der App unter „Mehr“ einstellen.'
   );
 }
 

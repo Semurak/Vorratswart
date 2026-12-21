@@ -39,6 +39,26 @@ interface StoredBot {
 interface StoredChat {
   id: number;
   name: string;
+  /** Missing in chats linked before groups were supported. */
+  isGroup?: boolean;
+}
+
+interface Target {
+  token: string;
+  chat: StoredChat;
+}
+
+const GROUP_CHAT_TYPES = new Set(['group', 'supergroup']);
+
+/**
+ * True for the link message. In groups Telegram addresses commands to the bot
+ * (`/start@vorrat_bot CODE`); a different bot name is ignored.
+ */
+export function isLinkCommand(text: string | null, code: string, botName: string): boolean {
+  const match = /^\/start(?:@(\w+))?\s+(\S+)$/.exec(text?.trim() ?? '');
+  if (!match) return false;
+  const [, addressee, sentCode] = match;
+  return sentCode === code && (!addressee || addressee.toLowerCase() === botName.toLowerCase());
 }
 
 export interface TelegramServiceOptions {
@@ -55,8 +75,10 @@ export interface DigestSource {
 /**
  * Telegram bot for the daily best-before message and integration alerts.
  *
- * Linking: the user enters the token from @BotFather, then opens the bot through a deep link
- * (`/start <code>`). The service reads that message with getUpdates and stores the chat.
+ * Linking: the user enters the token from @BotFather, then opens the bot through a deep link,
+ * either in a private chat (`?start=<code>`) or by adding it to a group (`?startgroup=<code>`).
+ * The service reads the resulting `/start <code>` message with getUpdates and stores the chat.
+ * A group lets the whole household receive the same messages.
  * Everything is outgoing HTTPS, so the app stays unreachable from the internet.
  */
 export class TelegramService implements Notifier {
@@ -83,14 +105,16 @@ export class TelegramService implements Notifier {
       this.settings.get<string>(LAST_DIGEST_KEY),
     ]);
     const state = !bot ? 'disconnected' : chat ? 'connected' : 'awaiting_chat';
+    const linking = state === 'awaiting_chat' && bot && code ? { bot, code } : null;
+    const botUrl = linking ? `https://t.me/${encodeURIComponent(linking.bot.username)}` : null;
     return {
       state,
       botName: bot?.username ?? null,
-      linkUrl:
-        state === 'awaiting_chat' && bot && code
-          ? `https://t.me/${encodeURIComponent(bot.username)}?start=${code}`
-          : null,
+      linkUrl: linking ? `${botUrl}?start=${linking.code}` : null,
+      groupLinkUrl: linking ? `${botUrl}?startgroup=${linking.code}` : null,
+      linkCode: linking?.code ?? null,
       chatName: chat?.name ?? null,
+      chatIsGroup: chat?.isGroup ?? false,
       preferences,
       lastDigestDate: lastDigestDate ?? null,
       error: this.lastError,
@@ -109,7 +133,10 @@ export class TelegramService implements Notifier {
     return this.status();
   }
 
-  /** Looks for the /start message from the deep link. Called repeatedly by the app while linking. */
+  /**
+   * Looks for the link message from a deep link, in a private chat or a group.
+   * Called repeatedly by the app while linking.
+   */
   async link(): Promise<TelegramStatus> {
     const bot = await this.settings.get<StoredBot>(BOT_KEY);
     const code = await this.settings.get<string>(LINK_CODE_KEY);
@@ -117,17 +144,22 @@ export class TelegramService implements Notifier {
     if (!bot || !code || chat) return this.status();
 
     const updates = await this.request(() => this.gateway.getUpdates(bot.token));
-    const match = updates.findLast((u) => u.chat && u.text?.trim() === `/start ${code}`);
+    const match = updates.findLast((u) => u.chat && isLinkCommand(u.text, code, bot.username));
     if (updates.length > 0) {
       // Confirm the updates so they are not delivered again.
       const lastId = Math.max(...updates.map((u) => u.updateId));
       await this.request(() => this.gateway.getUpdates(bot.token, lastId + 1));
     }
     if (match?.chat) {
-      await this.settings.set(CHAT_KEY, { id: match.chat.id, name: match.chat.name } satisfies StoredChat);
+      const linked: StoredChat = {
+        id: match.chat.id,
+        name: match.chat.name,
+        isGroup: GROUP_CHAT_TYPES.has(match.chat.type),
+      };
+      await this.settings.set(CHAT_KEY, linked);
       await this.settings.delete(LINK_CODE_KEY);
-      await this.request(() => this.gateway.sendMessage(bot.token, match.chat!.id, welcomeMessage()));
-      this.logger.info('Telegram chat linked');
+      await this.request(() => this.send({ token: bot.token, chat: linked }, welcomeMessage(linked.isGroup ?? false)));
+      this.logger.info({ group: linked.isGroup }, 'Telegram chat linked');
     }
     return this.status();
   }
@@ -151,7 +183,7 @@ export class TelegramService implements Notifier {
     const target = await this.target();
     if (!target) throw new ValidationError('Telegram is not connected');
     const message = (await this.buildDigest()) ?? allFreshMessage(this.options.dueSoonDays);
-    await this.request(() => this.gateway.sendMessage(target.token, target.chatId, message));
+    await this.request(() => this.send(target, message));
     this.lastError = null;
   }
 
@@ -168,7 +200,7 @@ export class TelegramService implements Notifier {
       if (!target) return false;
 
       const message = await this.buildDigest();
-      if (message) await this.gateway.sendMessage(target.token, target.chatId, message);
+      if (message) await this.send(target, message);
       await this.settings.set(LAST_DIGEST_KEY, today);
       this.lastError = null;
       return message !== null;
@@ -187,7 +219,7 @@ export class TelegramService implements Notifier {
       const preferences = await this.preferences();
       const target = await this.target();
       if (!target || !preferences.alertsEnabled) return;
-      await this.gateway.sendMessage(target.token, target.chatId, alertMessage(alert));
+      await this.send(target, alertMessage(alert));
     } catch (error) {
       this.logger.warn({ err: error }, 'Telegram alert failed');
     }
@@ -210,12 +242,29 @@ export class TelegramService implements Notifier {
     return { ...DEFAULT_PREFERENCES, ...stored };
   }
 
-  private async target(): Promise<{ token: string; chatId: number } | null> {
+  private async target(): Promise<Target | null> {
     const [bot, chat] = await Promise.all([
       this.settings.get<StoredBot>(BOT_KEY),
       this.settings.get<StoredChat>(CHAT_KEY),
     ]);
-    return bot && chat ? { token: bot.token, chatId: chat.id } : null;
+    return bot && chat ? { token: bot.token, chat } : null;
+  }
+
+  /**
+   * Sends a message. When Telegram upgraded the group to a supergroup, the chat id changes:
+   * the new id is stored and the message is sent again.
+   */
+  private async send(target: Target, html: string): Promise<void> {
+    try {
+      await this.gateway.sendMessage(target.token, target.chat.id, html);
+    } catch (error) {
+      const newId = error instanceof TelegramApiError ? error.migrateToChatId : undefined;
+      if (newId === undefined) throw error;
+      const chat: StoredChat = { ...target.chat, id: newId, isGroup: true };
+      await this.settings.set(CHAT_KEY, chat);
+      this.logger.info('Telegram group was upgraded to a supergroup; chat id updated');
+      await this.gateway.sendMessage(target.token, newId, html);
+    }
   }
 
   private async buildDigest(): Promise<string | null> {

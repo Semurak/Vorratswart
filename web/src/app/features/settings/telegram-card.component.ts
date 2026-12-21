@@ -34,8 +34,11 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
         @case ('connected') {
           @let s = status()!;
           <p class="small muted">
-            Nachrichten gehen an <b>{{ s.chatName }}</b> über
+            Nachrichten gehen an {{ s.chatIsGroup ? 'die Gruppe' : '' }} <b>{{ s.chatName }}</b> über
             <span class="mono">&#64;{{ s.botName }}</span>.
+            @if (!s.chatIsGroup) {
+              Für den ganzen Haushalt: Trennen und mit einer Gruppe neu verbinden.
+            }
           </p>
 
           <label class="toggle">
@@ -94,18 +97,33 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
         }
 
         @case ('awaiting_chat') {
-          <ol class="steps small">
-            <li>Tippe auf <b>In Telegram öffnen</b> und dort auf <b>Starten</b>.</li>
-            <li>Danach hierher zurückkommen, die Seite verbindet sich selbst.</li>
-          </ol>
-          @if (status()?.linkUrl; as url) {
-            <a class="btn" [href]="url" target="_blank" rel="noopener">In Telegram öffnen</a>
+          @let s = status()!;
+          <p class="small muted">Wohin sollen die Nachrichten gehen?</p>
+
+          <div class="option stack">
+            <b>Nur an mich</b>
+            <span class="small muted">Öffnet den Bot. Dort auf <b>Starten</b> tippen.</span>
+            @if (s.linkUrl; as url) {
+              <a class="btn" [href]="url" target="_blank" rel="noopener">In Telegram öffnen</a>
+            }
+          </div>
+
+          <div class="option stack">
+            <b>An eine Gruppe</b>
             <span class="small muted">
-              Klappt der Link nicht? Schreib dem Bot
-              <span class="mono">&#64;{{ status()?.botName }}</span> diese Nachricht:
-              <span class="mono">/start {{ linkCode() }}</span>
+              Für den ganzen Haushalt: Gruppe auswählen, Bot hinzufügen, fertig. Alle in der Gruppe
+              bekommen dieselben Nachrichten. Leg die Gruppe vorher in Telegram an.
             </span>
-          }
+            @if (s.groupLinkUrl; as url) {
+              <a class="btn ghost" [href]="url" target="_blank" rel="noopener">Zu einer Gruppe hinzufügen</a>
+            }
+          </div>
+
+          <span class="small muted">
+            Danach hierher zurückkommen, die Seite verbindet sich selbst. Klappt der Link nicht? Schick
+            dem Bot <span class="mono">&#64;{{ s.botName }}</span> (in der Gruppe oder privat):
+            <span class="mono">/start {{ s.linkCode }}</span>
+          </span>
           <button type="button" class="btn ghost small" (click)="disconnect()">Abbrechen</button>
         }
 
@@ -158,6 +176,12 @@ const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
     .error-text {
       color: var(--crit);
     }
+    .option {
+      gap: 6px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+    }
   `,
 })
 export class TelegramCardComponent implements OnInit {
@@ -169,10 +193,6 @@ export class TelegramCardComponent implements OnInit {
   protected readonly status = signal<TelegramStatus | null>(null);
   protected readonly token = signal('');
   protected readonly busy = signal(false);
-  protected readonly linkCode = computed(() => {
-    const url = this.status()?.linkUrl;
-    return url ? (new URL(url).searchParams.get('start') ?? '') : '';
-  });
   protected readonly stateLabel = computed(() => {
     switch (this.status()?.state) {
       case 'connected':

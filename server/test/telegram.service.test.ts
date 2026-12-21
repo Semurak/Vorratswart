@@ -3,7 +3,7 @@ import type { StockEntry } from '@vorratswart/shared/contracts';
 import { fixedClock } from '../src/core/clock.js';
 import { AppError } from '../src/core/errors.js';
 import { silentLogger } from '../src/core/logger.js';
-import { TelegramService } from '../src/integrations/telegram/telegram.service.js';
+import { TelegramService, isLinkCommand } from '../src/integrations/telegram/telegram.service.js';
 import { digestMessage } from '../src/integrations/telegram/telegram.messages.js';
 import type { SettingsService } from '../src/modules/settings/settings.service.js';
 import { FAKE_TELEGRAM_TOKEN, FakeTelegramGateway } from './fake-telegram.js';
@@ -50,6 +50,17 @@ describe('digestMessage', () => {
     expect(message).toContain('Milch &lt;frisch&gt;');
     expect(message).toContain('läuft morgen ab');
     expect(message).toContain('href="https://vorrat.example"');
+  });
+});
+
+describe('isLinkCommand', () => {
+  it('accepts the private and the group form for this bot only', () => {
+    expect(isLinkCommand('/start abc', 'abc', 'vorrat_bot')).toBe(true);
+    expect(isLinkCommand(' /start@Vorrat_Bot abc ', 'abc', 'vorrat_bot')).toBe(true);
+    expect(isLinkCommand('/start@other_bot abc', 'abc', 'vorrat_bot')).toBe(false);
+    expect(isLinkCommand('/start abd', 'abc', 'vorrat_bot')).toBe(false);
+    expect(isLinkCommand('/start', 'abc', 'vorrat_bot')).toBe(false);
+    expect(isLinkCommand(null, 'abc', 'vorrat_bot')).toBe(false);
   });
 });
 
@@ -108,6 +119,39 @@ describe('TelegramService', () => {
     expect(gateway.sent).toHaveLength(1);
     expect(gateway.sent[0]?.chatId).toBe(42);
     expect(gateway.updates).toHaveLength(0);
+  });
+
+  it('links a group added through the startgroup link', async () => {
+    const service = create();
+    const pending = await service.connect(FAKE_TELEGRAM_TOKEN);
+    expect(pending.groupLinkUrl).toBe(
+      `https://t.me/vorrat_test_bot?startgroup=${pending.linkCode}`,
+    );
+
+    // A command for another bot in the same group is ignored
+    gateway.startGroup(pending.linkCode!, -1001, 'Haushalt', 'other_bot');
+    expect((await service.link()).state).toBe('awaiting_chat');
+
+    gateway.startGroup(pending.linkCode!, -1001, 'Haushalt', 'Vorrat_Test_Bot');
+    const linked = await service.link();
+    expect(linked).toMatchObject({ state: 'connected', chatName: 'Haushalt', chatIsGroup: true });
+    expect(gateway.sent[0]).toMatchObject({ chatId: -1001 });
+    expect(gateway.sent[0]?.html).toContain('Ihr bekommt');
+  });
+
+  it('follows a group that was upgraded to a supergroup', async () => {
+    const service = create();
+    const pending = await service.connect(FAKE_TELEGRAM_TOKEN);
+    gateway.startGroup(pending.linkCode!, -1001);
+    await service.link();
+
+    gateway.upgradedGroups.set(-1001, -1009999);
+    await service.sendTest();
+    expect(gateway.sent.at(-1)?.chatId).toBe(-1009999);
+    expect(settings.values.get('telegram.chat')?.value).toMatchObject({ id: -1009999, isGroup: true });
+
+    await service.sendTest();
+    expect(gateway.sent.at(-1)?.chatId).toBe(-1009999);
   });
 
   it('sends the daily message once after the configured hour', async () => {
