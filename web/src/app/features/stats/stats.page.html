@@ -1,0 +1,123 @@
+<div class="page">
+  <header class="page-head">
+    <h1>Statistik</h1>
+  </header>
+
+  <div class="segmented" role="group" aria-label="Zeitraum">
+    @for (period of periods; track period.days) {
+      <button type="button" [attr.aria-pressed]="days() === period.days" (click)="days.set(period.days)">
+        {{ period.label }}
+      </button>
+    }
+  </div>
+
+  @if (error(); as message) {
+    <div class="card empty">
+      <p>{{ message }}</p>
+      <button type="button" class="btn ghost small" (click)="stats.reload()">Erneut versuchen</button>
+    </div>
+  } @else if (!stats.hasValue()) {
+    <p class="muted">Lade Statistik …</p>
+  } @else if (isEmpty()) {
+    <div class="card empty">
+      <p>In diesem Zeitraum gibt es noch keine Buchungen.</p>
+      <p class="small">Sobald du Inhalte einlagerst und ausbuchst, siehst du hier deinen Verbrauch.</p>
+    </div>
+  } @else {
+    @let s = stats.value();
+    @let t = s.totals;
+
+    <section class="tiles" aria-label="Kennzahlen">
+      <div class="card tile">
+        <span class="eyebrow">Aufgegessen</span>
+        <b class="tabular">{{ t.consumed }}</b>
+        <span class="small muted">Behälter geleert</span>
+      </div>
+      <div class="card tile">
+        <span class="eyebrow">Weggeworfen</span>
+        <b class="tabular">{{ t.discarded }}</b>
+        <span class="small muted">Behälter</span>
+      </div>
+      <div class="card tile">
+        <span class="eyebrow">Wegwerfquote</span>
+        <b class="tabular">{{ t.wasteRate === null ? '–' : (t.wasteRate | percent: '1.0-0' : 'de-DE') }}</b>
+        <span class="small muted">der geleerten Behälter</span>
+      </div>
+      <div class="card tile">
+        <span class="eyebrow">Ø Lagerdauer</span>
+        <b class="tabular">{{ t.avgStorageDays === null ? '–' : (t.avgStorageDays | number: '1.0-1' : 'de-DE') }}</b>
+        <span class="small muted">Tage bis leer</span>
+      </div>
+    </section>
+    <p class="small muted">{{ t.stored }} Behälter eingelagert im Zeitraum.</p>
+
+    <section class="card stack">
+      <h2>Pro Woche geleert</h2>
+      <vw-weekly-chart [weeks]="s.weeks" />
+      <details class="small">
+        <summary>Als Tabelle</summary>
+        <table class="table tabular">
+          <thead>
+            <tr><th>Woche ab</th><th>Aufgegessen</th><th>Weggeworfen</th></tr>
+          </thead>
+          <tbody>
+            @for (week of s.weeks; track week.weekStart) {
+              <tr><td>{{ week.weekStart | date: 'dd.MM.yyyy' }}</td><td>{{ week.consumed }}</td><td>{{ week.discarded }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    </section>
+
+    @if (s.reach.length > 0) {
+      <section class="stack">
+        <h2 class="eyebrow">Reichweite</h2>
+        <p class="small muted">Wie lange der Vorrat beim bisherigen Verbrauch noch reicht.</p>
+        <ul class="card list">
+          @for (item of s.reach; track item.productId + item.unit) {
+            <li>
+              <span class="text">
+                <b>{{ item.name }}</b>
+                <span class="small muted">{{ item.stockQuantity | quantity: item.unit }} im Vorrat</span>
+              </span>
+              @if (item.daysLeft === null) {
+                <span class="pill neutral">kein Verbrauch</span>
+              } @else {
+                <span class="pill" [class.due_soon]="item.daysLeft <= shortReachDays">
+                  {{ item.daysLeft === 0 ? 'unter 1 Tag' : '~ ' + item.daysLeft + ' Tage' }}
+                </span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (s.products.length > 0) {
+      <section class="stack">
+        <h2 class="eyebrow">Meistgenutzt</h2>
+        <ul class="card list">
+          @for (product of s.products; track product.productId + product.unit) {
+            <li>
+              <span class="text">
+                <b>{{ product.name }}</b>
+                <span class="small muted">
+                  {{ product.consumedQuantity | quantity: product.unit }} gegessen
+                  @if (product.discardedQuantity > 0) {
+                    · {{ product.discardedQuantity | quantity: product.unit }} weggeworfen
+                  }
+                </span>
+                @if (product.avgStorageDays !== null) {
+                  <span class="small muted">Ø {{ product.avgStorageDays | number: '1.0-1' : 'de-DE' }} Tage gelagert</span>
+                }
+              </span>
+              @if (product.closedEntries > 0) {
+                <span class="count small muted tabular" title="Behälter geleert">{{ product.closedEntries }}×</span>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

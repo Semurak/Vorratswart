@@ -21,6 +21,8 @@ const USER_MESSAGES: Record<string, string> = {
   [ERROR_CODES.codeTaken]: 'Dieser Code gehört schon zu einem anderen Behälter.',
   [ERROR_CODES.nothingToUndo]: 'Es gibt nichts zum Rückgängigmachen.',
   [ERROR_CODES.entryClosed]: 'Dieser Inhalt ist bereits ausgebucht.',
+  [ERROR_CODES.credentialsRejected]: 'Der Zugang wurde abgelehnt. Prüfe den Token.',
+  [ERROR_CODES.integrationFailed]: 'Der Dienst ist gerade nicht erreichbar. Versuche es später noch einmal.',
   [ERROR_CODES.internal]: 'Auf dem Server ist ein Fehler aufgetreten.',
 };
 

@@ -20,12 +20,14 @@ Self-hosted pantry app. npm workspaces: `packages/shared`, `server`, `web`.
 - Repositories hold Kysely queries and receive an `Executor` (db or transaction).
   Services own business rules and transactions and map rows (prefixed) to DTOs (camelCase).
 - Wire new services in `services.ts`, new routes in `app.ts` under `/api/v1`.
-- External systems live in `integrations/<name>/` behind a gateway interface (see Alexa) and
+- External systems live in `integrations/<name>/` behind a gateway interface (see Alexa, Telegram) and
   react to outbox events; they never block or change a booking.
 - Request and response schemas come from `@vorratswart/shared/contracts`.
 - Side effects for other modules or integrations go through domain events
   (`core/events.ts`) written to the outbox in the same transaction; handlers are registered
   on the `OutboxWorker` in `main.ts`.
+- Integration health problems (not stock changes) are reported through the `Notifier` port
+  (`core/notifier.ts`); Telegram implements it.
 - Throw `AppError` subclasses with a code from `ERROR_CODES`; the frontend maps codes to messages.
 
 ## Shared (`packages/shared`)

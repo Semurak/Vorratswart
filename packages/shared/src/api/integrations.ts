@@ -32,3 +32,50 @@ export const AlexaTestSchema = z.object({
   text: z.string().trim().min(1).max(120).default('Vorratswart Test'),
 });
 export type AlexaTestInput = z.input<typeof AlexaTestSchema>;
+
+export const TELEGRAM_STATES = [
+  /** No bot token stored. */
+  'disconnected',
+  /** Bot token stored; waiting for the user to send /start to the bot. */
+  'awaiting_chat',
+  'connected',
+] as const;
+export const TelegramStateSchema = z.enum(TELEGRAM_STATES);
+export type TelegramState = z.infer<typeof TelegramStateSchema>;
+
+export const TelegramPreferencesSchema = z.object({
+  /** Daily message with expired and soon due entries. */
+  digestEnabled: z.boolean(),
+  /** Hour of the day (household time zone) for the daily message. */
+  digestHour: z.number().int().min(0).max(23),
+  /** Message when an integration such as Alexa loses its connection. */
+  alertsEnabled: z.boolean(),
+});
+export type TelegramPreferences = z.infer<typeof TelegramPreferencesSchema>;
+
+export const TelegramStatusSchema = z.object({
+  state: TelegramStateSchema,
+  /** Bot username without @. */
+  botName: z.string().nullable(),
+  /** Deep link that opens the bot and sends the link code (while awaiting_chat). */
+  linkUrl: z.string().nullable(),
+  /** Name of the linked chat. */
+  chatName: z.string().nullable(),
+  preferences: TelegramPreferencesSchema,
+  /** Date of the last daily message (YYYY-MM-DD). */
+  lastDigestDate: z.string().nullable(),
+  error: z.string().nullable(),
+});
+export type TelegramStatus = z.infer<typeof TelegramStatusSchema>;
+
+export const TelegramConnectSchema = z.object({
+  /** Token from @BotFather, e.g. 123456789:AA… */
+  token: z
+    .string()
+    .trim()
+    .regex(/^\d{5,}:[A-Za-z0-9_-]{30,}$/, 'Expected a bot token like 123456789:AA…'),
+});
+export type TelegramConnectInput = z.input<typeof TelegramConnectSchema>;
+
+export const TelegramPreferencesUpdateSchema = TelegramPreferencesSchema.partial();
+export type TelegramPreferencesUpdate = z.input<typeof TelegramPreferencesUpdateSchema>;

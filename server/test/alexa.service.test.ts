@@ -3,29 +3,19 @@ import type { SyncStatus } from '@vorratswart/shared/contracts';
 import { fixedClock } from '../src/core/clock.js';
 import { AppError } from '../src/core/errors.js';
 import { silentLogger } from '../src/core/logger.js';
+import type { IntegrationAlert } from '../src/core/notifier.js';
 import { AlexaService } from '../src/integrations/alexa/alexa.service.js';
 import type { SettingsService } from '../src/modules/settings/settings.service.js';
 import type { ShoppingService } from '../src/modules/shopping/shopping.service.js';
 import { FakeAlexaGateway } from './fake-alexa.js';
 import { TEST_NOW } from './helpers.js';
-
-class MemorySettings {
-  readonly values = new Map<string, { value: unknown; secret: boolean }>();
-  async get<T>(key: string) {
-    return this.values.get(key)?.value as T | undefined;
-  }
-  async set(key: string, value: unknown, options: { secret?: boolean } = {}) {
-    this.values.set(key, { value, secret: options.secret ?? false });
-  }
-  async delete(key: string) {
-    this.values.delete(key);
-  }
-}
+import { MemorySettings } from './memory-settings.js';
 
 describe('AlexaService', () => {
   let gateway: FakeAlexaGateway;
   let settings: MemorySettings;
   let syncs: { id: number; status: SyncStatus; error: string | null }[];
+  let alerts: IntegrationAlert[];
 
   const create = (loginAvailable = true) =>
     new AlexaService(
@@ -39,12 +29,27 @@ describe('AlexaService', () => {
       fixedClock(TEST_NOW),
       silentLogger,
       { loginAvailable, amazonPage: 'amazon.de' },
+      { alert: async (alert) => void alerts.push(alert) },
     );
 
   beforeEach(() => {
     gateway = new FakeAlexaGateway();
     settings = new MemorySettings();
     syncs = [];
+    alerts = [];
+  });
+
+  it('alerts when a stored session stops working, but not for a failed login', async () => {
+    await settings.set('alexa.session', { localCookie: 'expired' }, { secret: true });
+    gateway.failConnect = true;
+    const alexa = create();
+    await alexa.start();
+    await vi.waitFor(() => expect(alexa.status().state).toBe('error'));
+    expect(alerts).toEqual([{ source: 'alexa', reason: 'Session rejected' }]);
+
+    await alexa.connect();
+    await vi.waitFor(() => expect(alexa.status().state).toBe('error'));
+    expect(alerts).toHaveLength(1);
   });
 
   it('is unavailable without a configured login proxy', async () => {

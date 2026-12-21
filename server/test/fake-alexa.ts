@@ -8,11 +8,14 @@ import type {
 export class FakeAlexaGateway implements AlexaGateway {
   readonly items: string[] = [];
   failNext = false;
+  /** When true, every connect() is rejected as if Amazon refused the session. */
+  failConnect = false;
   /** When false, connect() waits for completeLogin() like a real proxy login. */
   autoLogin = true;
   private pendingLogin: (() => void) | undefined;
 
   async connect(options: AlexaConnectOptions): Promise<AlexaConnection> {
+    if (this.failConnect) throw new Error('Session rejected');
     if (!options.session && !this.autoLogin) {
       options.onLoginRequired('http://192.168.1.10:3456/');
       await new Promise<void>((resolve) => (this.pendingLogin = resolve));

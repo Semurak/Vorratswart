@@ -22,6 +22,9 @@
   --crit-bg: #fbe3e0;
   --scrim: rgb(8 14 12 / 45%);
   --shadow: 0 6px 18px rgb(10 30 25 / 14%);
+  /* Chart series, validated for colour vision deficiency against --surface */
+  --chart-consumed: #0f8060;
+  --chart-discarded: #c8432f;
 
   --f-display: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
   --f-body: 'Inter', 'Segoe UI', system-ui, sans-serif;
@@ -53,6 +56,8 @@
     --crit-bg: #3d1f1b;
     --scrim: rgb(0 0 0 / 60%);
     --shadow: 0 6px 18px rgb(0 0 0 / 40%);
+    --chart-consumed: #3a9f82;
+    --chart-discarded: #dd5b48;
     color-scheme: dark;
   }
 }

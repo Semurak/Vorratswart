@@ -52,10 +52,12 @@ async function main(): Promise<void> {
     logger.warn({ err: error }, 'Outbox cleanup failed'),
   );
   await services.alexa.start();
+  services.telegram.start();
 
   const shutdown = async (signal: string) => {
     logger.info({ signal }, 'Shutting down');
     services.alexa.stop();
+    services.telegram.stop();
     await app.close();
     await outbox.stop();
     await db.destroy();

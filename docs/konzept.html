@@ -193,7 +193,7 @@ flowchart LR
   Proxy -->|HTTP| App["vorratswart-app<br/>Node.js 22 · Fastify<br/>API + PWA-Dateien"]
   App --> DB[("mariadb 11<br/>Volume")]
   App -.->|Worker, Outbox| Alexa["Alexa-Einkaufsliste<br/>alexa-remote2"]
-  App -.->|optional| Ntfy["ntfy<br/>MHD-Erinnerung"]
+  App -.->|optional| Telegram["Telegram-Bot<br/>MHD-Nachricht"]
   Backup["Backup-Job<br/>mariadb-dump täglich"] --> DB
   </pre>
   <div class="tablewrap">
@@ -452,7 +452,7 @@ flowchart LR
       <h3>Phase 4 · Verbrauchstracking und Erinnerungen</h3>
       <ul>
         <li>Statistikseite mit Verbrauch, Lagerdauer, Wegwerfquote und Reichweite</li>
-        <li>Optional eine tägliche MHD-Erinnerung über ntfy</li>
+        <li>Tägliche MHD-Nachricht und Warnungen über einen eigenen Telegram-Bot</li>
       </ul>
     </div>
   </div>

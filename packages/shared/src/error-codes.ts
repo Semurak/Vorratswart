@@ -10,6 +10,10 @@ export const ERROR_CODES = {
   codeTaken: 'CODE_TAKEN',
   nothingToUndo: 'NOTHING_TO_UNDO',
   entryClosed: 'ENTRY_CLOSED',
+  /** An external service (e.g. Telegram) rejected the stored or entered credentials. */
+  credentialsRejected: 'CREDENTIALS_REJECTED',
+  /** An external service could not be reached or failed. */
+  integrationFailed: 'INTEGRATION_FAILED',
   internal: 'INTERNAL_ERROR',
 } as const;
 

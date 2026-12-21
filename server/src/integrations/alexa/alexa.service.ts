@@ -3,6 +3,7 @@ import type { Clock } from '../../core/clock.js';
 import type { DomainEvents } from '../../core/events.js';
 import { ValidationError } from '../../core/errors.js';
 import type { Logger } from '../../core/logger.js';
+import { noopNotifier, type Notifier } from '../../core/notifier.js';
 import type { SettingsService } from '../../modules/settings/settings.service.js';
 import type { ShoppingService } from '../../modules/shopping/shopping.service.js';
 import type { AlexaConnection, AlexaGateway, AlexaSession } from './alexa.gateway.js';
@@ -37,6 +38,8 @@ export class AlexaService {
     private readonly clock: Clock,
     private readonly logger: Logger,
     private readonly options: AlexaServiceOptions,
+    /** Told when an established connection breaks, e.g. Amazon ended the session. */
+    private readonly notifier: Notifier = noopNotifier,
   ) {
     if (!options.loginAvailable) this.state = 'unavailable';
   }
@@ -158,10 +161,13 @@ export class AlexaService {
 
   private fail(generation: number, error: unknown): void {
     if (generation !== this.generation) return;
+    // Only a stored session can break unnoticed; a failed interactive login is visible in the app.
+    const lostConnection = this.state === 'connected' || this.state === 'connecting';
     this.lastError = error instanceof Error ? error.message : String(error);
     this.state = 'error';
     this.loginUrl = null;
     this.logger.warn({ err: error }, 'Alexa connection failed');
+    if (lostConnection) void this.notifier.alert({ source: 'alexa', reason: this.lastError });
   }
 
   private close(): void {

@@ -14,11 +14,13 @@ import { ERROR_CODES, type ApiError } from '@vorratswart/shared/contracts';
 import type { Db } from './core/db/database.js';
 import { registerErrorHandler } from './core/http/error-handler.js';
 import { alexaRoutes } from './integrations/alexa/alexa.routes.js';
+import { telegramRoutes } from './integrations/telegram/telegram.routes.js';
 import { containersRoutes } from './modules/containers/containers.routes.js';
 import { healthRoutes } from './modules/health/health.routes.js';
 import { locationsRoutes } from './modules/locations/locations.routes.js';
 import { productsRoutes } from './modules/products/products.routes.js';
 import { shoppingRoutes } from './modules/shopping/shopping.routes.js';
+import { statsRoutes } from './modules/stats/stats.routes.js';
 import { stockRoutes } from './modules/stock/stock.routes.js';
 import type { AppServices } from './services.js';
 
@@ -61,7 +63,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       await api.register(containersRoutes, { services });
       await api.register(stockRoutes, { services });
       await api.register(shoppingRoutes, { services });
+      await api.register(statsRoutes, { services });
       await api.register(alexaRoutes, { services });
+      await api.register(telegramRoutes, { services });
     },
     { prefix: API_PREFIX },
   );

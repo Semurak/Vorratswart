@@ -87,6 +87,33 @@ Die Anbindung nutzt die inoffizielle Bibliothek `alexa-remote2`, weil Amazon kei
 Versand ausfallen. Die Liste in Vorratswart funktioniert trotzdem weiter, und fehlgeschlagene
 Artikel lassen sich in der Liste erneut senden.
 
+## Telegram-Benachrichtigungen
+
+Vorratswart schickt dir einmal am Tag eine Nachricht, wenn etwas abgelaufen ist oder in den
+nächsten `DUE_SOON_DAYS` Tagen abläuft. Ist nichts fällig, kommt keine Nachricht. Zusätzlich
+meldet sich der Bot, wenn die Alexa-Verbindung abbricht.
+
+1. In Telegram `@BotFather` öffnen, `/newbot` senden und Namen sowie Benutzernamen vergeben.
+   BotFather schickt dir einen Token.
+2. In der App **Mehr → Telegram** den Token einfügen und **Verbinden** tippen.
+3. **In Telegram öffnen** tippen und im Bot auf **Starten**. Die App erkennt das nach wenigen
+   Sekunden und der Bot schickt eine Begrüßung.
+4. Uhrzeit (Standard 8 Uhr, Zeitzone `TIME_ZONE`) und Warnungen in derselben Karte einstellen.
+   **Jetzt senden** schickt die aktuelle Übersicht sofort.
+
+Der Token wird verschlüsselt mit `APP_SECRET` gespeichert. Vorratswart braucht dafür nur
+ausgehenden Zugriff auf `api.telegram.org`; es muss kein Port freigegeben werden. Verbunden wird
+nur der Chat, der den Link aus der App geöffnet hat; fremde Nachrichten an den Bot werden ignoriert.
+Läuft der Container zur eingestellten Uhrzeit nicht, kommt die Nachricht beim nächsten Start.
+
+## Statistik
+
+Unter **Mehr → Statistik** siehst du für 30 Tage, 3 Monate oder 1 Jahr, wie viele Behälter
+aufgegessen oder weggeworfen wurden, die Wegwerfquote, die durchschnittliche Lagerdauer, einen
+Wochenverlauf, die meistgenutzten Produkte und wie lange der aktuelle Vorrat beim bisherigen
+Verbrauch noch reicht. Die Zahlen werden aus den Buchungen berechnet; rückgängig gemachte
+Buchungen zählen nicht.
+
 ## Backup und Wiederherstellung
 
 Der Dienst `backup` legt täglich um 3 Uhr (`BACKUP_HOUR`) einen Dump ab und löscht Dumps nach
@@ -132,8 +159,8 @@ Die Testdatenbank wird dabei geleert. In GitHub Actions laufen sie automatisch.
 packages/shared/   Gemeinsam für Server und App: Einheiten, Datumslogik, Code-Parser, API-Verträge
 server/            Fastify-API als modularer Monolith
   src/core/        Konfiguration, Datenbank, Migrationen, Fehler, Outbox
-  src/modules/     locations · products · containers · stock · shopping · settings · health
-  src/integrations alexa (über Outbox-Ereignisse angebunden)
+  src/modules/     locations · products · containers · stock · stats · shopping · settings · health
+  src/integrations alexa (über Outbox-Ereignisse angebunden) · telegram (Tagesnachricht, Warnungen)
 web/               Angular-PWA
   src/app/core/    API-Clients, Scanner, NFC, Toasts, App-Updates
   src/app/features Seiten je Fachbereich
