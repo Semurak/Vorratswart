@@ -81,7 +81,9 @@ describe.skipIf(!hasTestDatabase)('deleting containers and products (MariaDB)', 
 
     // The checkout cannot be undone into a deleted container
     const undo = await call('POST', `/stock/${entry.id}/undo`);
-    expect(undo.body.error.code).toBe('NOTHING_TO_UNDO');
+    expect(undo.body).toEqual({
+      error: { code: 'NOTHING_TO_UNDO', message: 'The container has been deleted' },
+    });
   });
 
   it('deletes unused products, protects stocked ones and archives used ones', async () => {

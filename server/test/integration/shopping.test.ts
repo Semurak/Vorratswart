@@ -1,19 +1,24 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { sql } from 'kysely';
+import { fixedClock } from '../../src/core/clock.js';
+import { silentLogger } from '../../src/core/logger.js';
+import { OutboxWorker } from '../../src/core/outbox.js';
 import type { Container, ShoppingItem, StockEntry } from '@vorratswart/shared/contracts';
 import type { Db } from '../../src/core/db/database.js';
 import type { AppServices } from '../../src/services.js';
+import type { FakeAlexaGateway } from '../fake-alexa.js';
 import { createTestApp, createTestDatabase, hasTestDatabase, resetDatabase } from '../helpers.js';
 
 describe.skipIf(!hasTestDatabase)('shopping list and settings (MariaDB)', () => {
   let db: Db;
   let app: FastifyInstance;
   let services: AppServices;
+  let alexaGateway: FakeAlexaGateway;
 
   beforeAll(async () => {
     db = createTestDatabase();
-    ({ app, services } = await createTestApp(db));
+    ({ app, services, alexaGateway } = await createTestApp(db));
   });
 
   beforeEach(async () => {
@@ -54,6 +59,22 @@ describe.skipIf(!hasTestDatabase)('shopping list and settings (MariaDB)', () => 
       .where('outb_topic', '=', 'shopping.item_added')
       .execute();
     expect(events).toHaveLength(1);
+  });
+
+  it('delivers a new item through the outbox to Alexa', async () => {
+    await services.alexa.connect();
+    const item = (await call<ShoppingItem>('POST', '/shopping', { name: 'Milch' })).body;
+
+    // Due times come from the database clock, so the worker runs slightly ahead of it.
+    const clock = fixedClock(new Date(Date.now() + 60_000));
+    const outbox = new OutboxWorker(db, clock, silentLogger, 1000);
+    outbox.on('shopping.item_added', (event) => services.alexa.handleItemAdded(event));
+    await outbox.processBatch();
+
+    expect(alexaGateway.items).toEqual(['Milch']);
+    const synced = (await call<ShoppingItem[]>('GET', '/shopping')).body.find((i) => i.id === item.id);
+    expect(synced?.sync?.status).toBe('synced');
+    await services.alexa.disconnect();
   });
 
   it('does not duplicate open items with the same name', async () => {

@@ -41,6 +41,7 @@ describe.skipIf(!hasTestDatabase)('stock workflow (MariaDB)', () => {
 
   it('creates a container with an own code and resolves scans to it', async () => {
     const container = await createZwillingContainer();
+    expect(container.codes.find((c) => c.type === 'zwilling')?.meta).toEqual({ tc: '12ML74', s: 'l' });
     expect(container.ownCode).toMatch(/^[A-Z0-9]{6}$/);
     expect(container.tagUrl).toBe(`https://vorratswart.test/c/${container.ownCode}`);
 

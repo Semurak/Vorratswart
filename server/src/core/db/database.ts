@@ -26,6 +26,8 @@ export function createDatabase(config: AppConfig['db']): Db {
     timezone: 'Z',
     dateStrings: ['DATE'],
     decimalNumbers: true,
+    // mysql2 would parse MariaDB JSON columns itself; the schema and parseJson() expect text.
+    jsonStrings: true,
     // TINYINT(1) is the boolean type in MariaDB.
     typeCast(field: TypeCastField, next: () => unknown) {
       if (field.type === 'TINY' && field.length === 1) {
