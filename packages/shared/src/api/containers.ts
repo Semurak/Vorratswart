@@ -46,9 +46,7 @@ export const CreateContainerSchema = z.object({
 });
 export type CreateContainerInput = z.input<typeof CreateContainerSchema>;
 
-export const UpdateContainerSchema = CreateContainerSchema.omit({ codes: true })
-  .partial()
-  .extend({ isArchived: z.boolean().optional() });
+export const UpdateContainerSchema = CreateContainerSchema.omit({ codes: true }).partial();
 export type UpdateContainerInput = z.input<typeof UpdateContainerSchema>;
 
 export const ContainerQuerySchema = z.object({

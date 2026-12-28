@@ -8,6 +8,7 @@ export const ERROR_CODES = {
   conflict: 'CONFLICT',
   containerOccupied: 'CONTAINER_OCCUPIED',
   codeTaken: 'CODE_TAKEN',
+  productInStock: 'PRODUCT_IN_STOCK',
   nothingToUndo: 'NOTHING_TO_UNDO',
   entryClosed: 'ENTRY_CLOSED',
   /** An external service (e.g. Telegram) rejected the stored or entered credentials. */

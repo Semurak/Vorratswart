@@ -4,6 +4,7 @@ import type {
   CodeInput,
   Container,
   CreateContainerInput,
+  DeleteResult,
   ResolveCodeInput,
   ResolveCodeResult,
   UpdateContainerInput,
@@ -40,6 +41,10 @@ export class ContainersApi {
 
   update(id: number, input: UpdateContainerInput) {
     return this.http.patch<Container>(`${this.base}/${id}`, input);
+  }
+
+  delete(id: number) {
+    return this.http.delete<DeleteResult>(`${this.base}/${id}`);
   }
 
   addCode(id: number, input: CodeInput) {

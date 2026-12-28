@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   CreateProductSchema,
+  DeleteResultSchema,
   IdParamsSchema,
   ProductQuerySchema,
   ProductSchema,
@@ -40,5 +41,11 @@ export const productsRoutes: ModulePlugin = async (app, { services }) => {
       },
     },
     (request) => services.products.update(request.params.id, request.body),
+  );
+
+  app.delete(
+    '/products/:id',
+    { schema: { tags, params: IdParamsSchema, response: { 200: DeleteResultSchema } } },
+    (request) => services.products.delete(request.params.id),
   );
 };

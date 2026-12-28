@@ -4,6 +4,7 @@ import {
   ContainerQuerySchema,
   ContainerSchema,
   CreateContainerSchema,
+  DeleteResultSchema,
   IdParamsSchema,
   IdSchema,
   ResolveCodeResultSchema,
@@ -65,6 +66,12 @@ export const containersRoutes: ModulePlugin = async (app, { services }) => {
       },
     },
     (request) => services.containers.update(request.params.id, request.body),
+  );
+
+  app.delete(
+    '/containers/:id',
+    { schema: { tags, params: IdParamsSchema, response: { 200: DeleteResultSchema } } },
+    (request) => services.containers.delete(request.params.id),
   );
 
   app.post(

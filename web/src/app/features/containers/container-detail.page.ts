@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { CODE_TYPE_LABELS, type ContainerCode, type StockEntry } from '@vorratswart/shared';
 import { errorMessage } from '../../core/api/api-error';
@@ -19,9 +19,10 @@ import { ToastService } from '../../core/ui/toast.service';
 import { ExpiryBadgeComponent } from '../../shared/expiry-badge.component';
 import { QuantityPipe } from '../../shared/quantity.pipe';
 import { CheckoutSheetComponent } from './checkout-sheet.component';
+import { EditSheetComponent } from './edit-sheet.component';
 import { MoveSheetComponent } from './move-sheet.component';
 
-type Sheet = 'checkout' | 'move' | null;
+type Sheet = 'checkout' | 'move' | 'edit' | null;
 
 /** A container with its content, the booking actions and its codes. */
 @Component({
@@ -33,6 +34,7 @@ type Sheet = 'checkout' | 'move' | null;
     ExpiryBadgeComponent,
     QuantityPipe,
     CheckoutSheetComponent,
+    EditSheetComponent,
     MoveSheetComponent,
   ],
   templateUrl: './container-detail.page.html',
@@ -42,6 +44,7 @@ export class ContainerDetailPage {
   private readonly containersApi = inject(ContainersApi);
   private readonly stockApi = inject(StockApi);
   private readonly toasts = inject(ToastService);
+  private readonly router = inject(Router);
   protected readonly nfc = inject(NfcService);
 
   readonly id = input.required({ transform: numberAttribute });
@@ -69,6 +72,17 @@ export class ContainerDetailPage {
     this.sheet.set(null);
     this.container.reload();
     this.toasts.success('Umgelagert');
+  }
+
+  protected onEdited(): void {
+    this.sheet.set(null);
+    this.container.reload();
+    this.toasts.success('Gespeichert');
+  }
+
+  protected onDeleted(): void {
+    this.toasts.success('Behälter gelöscht');
+    void this.router.navigate(['/containers'], { replaceUrl: true });
   }
 
   protected async undo(entryId: number): Promise<void> {

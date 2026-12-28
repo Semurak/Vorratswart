@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { CreateProductInput, Product, UpdateProductInput } from '@vorratswart/shared';
+import type { CreateProductInput, DeleteResult, Product, UpdateProductInput } from '@vorratswart/shared';
 import { API_BASE } from './api.config';
 
 @Injectable({ providedIn: 'root' })
@@ -20,5 +20,9 @@ export class ProductsApi {
 
   update(id: number, input: UpdateProductInput) {
     return this.http.patch<Product>(`${API_BASE}/products/${id}`, input);
+  }
+
+  delete(id: number) {
+    return this.http.delete<DeleteResult>(`${API_BASE}/products/${id}`);
   }
 }

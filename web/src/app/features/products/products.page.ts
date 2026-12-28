@@ -7,12 +7,13 @@ import { errorMessage } from '../../core/api/api-error';
 import { ProductsApi } from '../../core/api/products.api';
 import { ToastService } from '../../core/ui/toast.service';
 import { BottomSheetComponent } from '../../shared/bottom-sheet.component';
+import { DeleteButtonComponent } from '../../shared/delete-button.component';
 
 /** Product catalogue: names, typical shelf life and default unit. */
 @Component({
   selector: 'vw-products-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule, ReactiveFormsModule, BottomSheetComponent],
+  imports: [FormsModule, ReactiveFormsModule, BottomSheetComponent, DeleteButtonComponent],
   templateUrl: './products.page.html',
 })
 export class ProductsPage {
@@ -56,6 +57,20 @@ export class ProductsPage {
       });
     }
     this.editing.set(product);
+  }
+
+  protected async remove(product: Product): Promise<void> {
+    this.saving.set(true);
+    try {
+      await firstValueFrom(this.api.delete(product.id));
+      this.editing.set(null);
+      this.products.reload();
+      this.toasts.success('Produkt gelöscht');
+    } catch (error) {
+      this.toasts.error(errorMessage(error));
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   protected async save(): Promise<void> {

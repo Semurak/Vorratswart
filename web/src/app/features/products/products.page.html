@@ -76,6 +76,14 @@
         }
         <button type="submit" class="btn block" [disabled]="form.invalid || saving()">Speichern</button>
       </form>
+      @if (target !== 'new' && !target.isArchived) {
+        <vw-delete-button
+          label="Produkt löschen"
+          question="Produkt wirklich löschen? Bisherige Buchungen bleiben in der Statistik."
+          [disabled]="saving()"
+          (confirmed)="remove(target)"
+        />
+      }
     </vw-bottom-sheet>
   }
 </div>

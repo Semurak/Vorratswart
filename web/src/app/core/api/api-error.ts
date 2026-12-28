@@ -19,6 +19,7 @@ const USER_MESSAGES: Record<string, string> = {
   [ERROR_CODES.conflict]: 'Das gibt es schon.',
   [ERROR_CODES.containerOccupied]: 'Der Behälter ist schon befüllt. Buche den Inhalt zuerst aus.',
   [ERROR_CODES.codeTaken]: 'Dieser Code gehört schon zu einem anderen Behälter.',
+  [ERROR_CODES.productInStock]: 'Das Produkt ist noch im Vorrat. Buche es zuerst aus.',
   [ERROR_CODES.nothingToUndo]: 'Es gibt nichts zum Rückgängigmachen.',
   [ERROR_CODES.entryClosed]: 'Dieser Inhalt ist bereits ausgebucht.',
   [ERROR_CODES.credentialsRejected]: 'Der Zugang wurde abgelehnt. Prüfe den Token.',

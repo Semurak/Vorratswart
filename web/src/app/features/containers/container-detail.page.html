@@ -13,8 +13,14 @@
           @if (c.size) { Größe {{ c.size }} · }
           <span class="mono">{{ c.ownCode }}</span>
         </span>
+        @if (c.note) { <span class="small">{{ c.note }}</span> }
       </div>
+      <button type="button" class="btn small ghost" (click)="sheet.set('edit')">Bearbeiten</button>
     </header>
+
+    @if (sheet() === 'edit') {
+      <vw-edit-sheet [container]="c" (saved)="onEdited()" (deleted)="onDeleted()" (closed)="sheet.set(null)" />
+    }
 
     @if (c.activeEntry; as entry) {
       <section class="card content" [class]="entry.expiry.state">

@@ -11,6 +11,7 @@ import {
   type ContainerCode,
   type ContainerQuerySchema,
   type CreateContainerSchema,
+  type DeleteResult,
   type ParsedCode,
   type ResolveCodeResult,
   type ResolveCodeSchema,
@@ -28,6 +29,7 @@ import {
 import { parseJson } from '../../core/json.js';
 import { stripUndefined } from '../../core/object.js';
 import { LocationsRepository } from '../locations/locations.repository.js';
+import { StockRepository } from '../stock/stock.repository.js';
 import type { StockService } from '../stock/stock.service.js';
 import { ContainersRepository } from './containers.repository.js';
 
@@ -54,9 +56,10 @@ export class ContainersService {
     return containers.filter((c) => (c.activeEntry !== null) === query.occupied);
   }
 
+  /** Archived containers count as deleted; only their booking history remains. */
   async get(id: number, db: Executor = this.db): Promise<Container> {
     const row = await new ContainersRepository(db).findById(id);
-    if (!row) throw new NotFoundError('Container', id);
+    if (!row || row.cont_is_archived) throw new NotFoundError('Container', id);
     return (await this.toContainers(db, [row]))[0]!;
   }
 
@@ -94,16 +97,40 @@ export class ContainersService {
         cont_size: input.size,
         cont_default_loca_id: input.defaultLocationId,
         cont_note: input.note,
-        cont_is_archived: input.isArchived,
       }),
     );
     return this.get(id);
   }
 
+  /**
+   * Deletes an empty container. If it was ever filled it is archived instead, because closed
+   * entries refer to it. Either way its codes become free for another container.
+   */
+  async delete(id: number): Promise<DeleteResult> {
+    return this.db.transaction().execute(async (trx) => {
+      const repo = new ContainersRepository(trx);
+      const container = await repo.lockById(id);
+      if (!container || container.cont_is_archived) throw new NotFoundError('Container', id);
+
+      const usage = await new StockRepository(trx).usage({ containerId: id });
+      if (usage.active > 0) {
+        throw new ConflictError(`Container ${id} is not empty`, ERROR_CODES.containerOccupied);
+      }
+      if (usage.total === 0) {
+        await repo.delete(id);
+        return { result: 'deleted' };
+      }
+      await repo.deleteCodesOf(id);
+      await repo.update(id, { cont_is_archived: true });
+      return { result: 'archived' };
+    });
+  }
+
   async addCode(id: number, input: CodeInput): Promise<Container> {
     await this.db.transaction().execute(async (trx) => {
       const repo = new ContainersRepository(trx);
-      if (!(await repo.findById(id))) throw new NotFoundError('Container', id);
+      const container = await repo.lockById(id);
+      if (!container || container.cont_is_archived) throw new NotFoundError('Container', id);
       await this.insertCode(repo, id, input);
     });
     return this.get(id);

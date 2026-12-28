@@ -85,6 +85,21 @@ export class StockRepository {
       .executeTakeFirst();
   }
 
+  /** How many entries, active or closed, refer to a container or product. */
+  async usage(ref: { containerId: number } | { productId: number }) {
+    const query = this.db
+      .selectFrom('stock_entry')
+      .select((eb) => [
+        eb.fn.countAll<number>().as('total'),
+        eb.fn.sum<number>(sql`CASE WHEN stoc_status = 'active' THEN 1 ELSE 0 END`).as('active'),
+      ]);
+    const row = await ('containerId' in ref
+      ? query.where('stoc_cont_id', '=', ref.containerId)
+      : query.where('stoc_prod_id', '=', ref.productId)
+    ).executeTakeFirstOrThrow();
+    return { total: Number(row.total), active: Number(row.active ?? 0) };
+  }
+
   async insert(values: {
     containerId: number;
     productId: number;

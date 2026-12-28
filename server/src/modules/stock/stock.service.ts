@@ -94,7 +94,7 @@ export class StockService {
 
   async store(input: z.output<typeof StoreStockSchema>): Promise<StockEntry> {
     const entryId = await this.db.transaction().execute(async (trx) => {
-      const container = await new ContainersRepository(trx).findById(input.containerId);
+      const container = await new ContainersRepository(trx).lockById(input.containerId);
       if (!container) throw new NotFoundError('Container', input.containerId);
       if (container.cont_is_archived) {
         throw new ConflictError(`Container ${container.cont_id} is archived`);
@@ -272,6 +272,13 @@ export class StockService {
       const snapshot = parseJson<EntrySnapshot | null>(movement?.stmv_snapshot, null);
       if (!movement || !snapshot) {
         throw new AppError(409, ERROR_CODES.nothingToUndo, 'Nothing to undo for this entry');
+      }
+
+      if (snapshot.status === 'active' && entry.stoc_status !== 'active') {
+        const container = await new ContainersRepository(trx).lockById(entry.stoc_cont_id);
+        if (!container || container.cont_is_archived) {
+          throw new AppError(409, ERROR_CODES.nothingToUndo, 'The container has been deleted');
+        }
       }
 
       try {

@@ -32,6 +32,19 @@ export class ProductsRepository {
     return Number(result.insertId);
   }
 
+  lockById(id: number): Promise<ProductRow | undefined> {
+    return this.db
+      .selectFrom('product')
+      .selectAll()
+      .where('prod_id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+  }
+
+  async delete(id: number): Promise<void> {
+    await this.db.deleteFrom('product').where('prod_id', '=', id).execute();
+  }
+
   async update(id: number, values: ProductUpdate): Promise<void> {
     if (Object.keys(values).length === 0) return;
     await this.db.updateTable('product').set(values).where('prod_id', '=', id).execute();

@@ -16,6 +16,16 @@ export class ContainersRepository {
     return this.db.selectFrom('container').selectAll().where('cont_id', '=', id).executeTakeFirst();
   }
 
+  /** Locks the container row, so it cannot be filled and deleted at the same time. */
+  lockById(id: number): Promise<ContainerRow | undefined> {
+    return this.db
+      .selectFrom('container')
+      .selectAll()
+      .where('cont_id', '=', id)
+      .forUpdate()
+      .executeTakeFirst();
+  }
+
   async insert(values: {
     name: string;
     size: string | null;
@@ -83,6 +93,15 @@ export class ContainersRepository {
       })
       .executeTakeFirstOrThrow();
     return Number(result.insertId);
+  }
+
+  /** Deletes the container; its codes go with it (cascade). */
+  async delete(id: number): Promise<void> {
+    await this.db.deleteFrom('container').where('cont_id', '=', id).execute();
+  }
+
+  async deleteCodesOf(containerId: number): Promise<void> {
+    await this.db.deleteFrom('container_code').where('ccod_cont_id', '=', containerId).execute();
   }
 
   async deleteCode(codeId: number): Promise<void> {

@@ -11,6 +11,10 @@ export const IsoDateSchema = z.string().refine(isIsoDate, 'Expected a date in YY
 export const NameSchema = z.string().trim().min(1).max(120);
 export const NoteSchema = z.string().trim().max(1000);
 
+/** Records with booking history are archived instead, so statistics stay correct. */
+export const DeleteResultSchema = z.object({ result: z.enum(['deleted', 'archived']) });
+export type DeleteResult = z.infer<typeof DeleteResultSchema>;
+
 /** Uniform error body for all API responses. */
 export const ApiErrorSchema = z.object({
   error: z.object({
